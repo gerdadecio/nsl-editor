@@ -19,19 +19,37 @@ The <code>family:</code> directive can take a comma-separated list of family nam
   <input name="gui_submit_place" id="gui-submit-place" type="hidden" title="Where this form is, so we can display result messages in the right place" value="global-tab" />
   <input id="loader-bulk-stats-submit" name="submit" type="submit" 
          value="Show Stats" class="btn btn-primary width-16em"
+         data-controller="busy-indicator" data-action="click->busy-indicator#start"
+         data-busy-indicator-message-in-value="bulk-ops-stats-container"
+         data-busy-indicator-message-value="Querying stats..."
+         data-busy-indicator-message-class-value="green"
+         data-busy-indicator-show-value="bulk-ops-stats-container"
          title="Show bulk operation statistics" formaction="loader/batches/bulk/stats" />
   <input id="loader-bulk-stats-hide" name="submit" type="submit" 
          value="Hide Stats" class="btn btn-primary width-7em hidden"
          title="Hide bulk operation statistics" formaction="loader/batches/bulk/stats/hide" />
   <input id="loader-bulk-stats-refresh" name="submit" type="submit" 
          value="Refresh Stats" class="btn btn-primary width-8em hidden"
+         data-controller="busy-indicator" data-action="click->busy-indicator#start"
+         data-busy-indicator-message-in-value="bulk-ops-stats-container"
+         data-busy-indicator-message-value="Querying stats..."
+         data-busy-indicator-message-class-value="green"
+         data-busy-indicator-show-value="bulk-ops-stats-container"
          title="Refresh bulk operation statistics" formaction="loader/batches/bulk/stats" />
   <input id="create-matches-batch-submit" name="submit" type="submit" 
          value="Create Preferred Matches" class="btn btn-primary width-16em"
+         data-controller="busy-indicator" data-action="click->busy-indicator#start"
+         data-busy-indicator-message-in-value="create-preferred-matches-info-message-container"
+         data-busy-indicator-message-value="Working...."
+         data-busy-indicator-show-value="create-preferred-matches-info-message-container"
          title="Create preferred matches" formaction="loader/batches/bulk/matches" />
 
   <input id="create-instances-batch-submit" name="submit" type="submit" 
          value="Create Draft Instances" class="btn btn-primary width-16em" 
+         data-controller="busy-indicator" data-action="click->busy-indicator#start"
+         data-busy-indicator-message-in-value="create-draft-instances-info-message-container"
+         data-busy-indicator-message-value="Working...."
+         data-busy-indicator-show-value="create-draft-instances-info-message-container"
          title="Create draft instances" formaction="loader/batches/bulk/instances" />
 
 

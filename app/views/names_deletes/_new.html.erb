@@ -14,7 +14,14 @@
                         as: 'names_delete',
                         role: 'form',
                         method: :delete,
-                        remote: true, data: { turbo: false }}) do |f| %>
+                        remote: true,
+                        data: { turbo: false,
+                                controller: "busy-indicator",
+                                action: "submit->busy-indicator#start",
+                                busy_indicator_disable_value: "confirm-delete-name-button cancel-delete-link name-delete-tab",
+                                busy_indicator_disable_class_value: "name-delete-tab",
+                                busy_indicator_empty_value: "search-result-details-error-message-container",
+                                busy_indicator_show_value: "name-delete-spinner" }}) do |f| %>
     <br>
     <%= f.hidden_field :name_id %>
     <%= f.submit "Confirm delete", 

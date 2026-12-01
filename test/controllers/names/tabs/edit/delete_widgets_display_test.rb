@@ -45,6 +45,14 @@ class NameDeleteTabDeleteWidgetsTest < ActionDispatch::IntegrationTest
     assert_select "a#name-soft-delete-link",
                   false,
                   "Should not show the soft delete link."
+    assert_select "form#name-delete-form[data-controller='busy-indicator']" \
+                  "[data-action='submit->busy-indicator#start']" \
+                  "[data-busy-indicator-disable-value='confirm-delete-name-button cancel-delete-link name-delete-tab']" \
+                  "[data-busy-indicator-disable-class-value='name-delete-tab']" \
+                  "[data-busy-indicator-empty-value='search-result-details-error-message-container']" \
+                  "[data-busy-indicator-show-value='name-delete-spinner']",
+                  true,
+                  "Delete form should show the busy indicator on submit."
   end
 
   test "shows soft delete widgets when only soft delete is allowed" do
