@@ -1,4 +1,0 @@
-- :date: 02-December-2026
-  :jira_id: '4396'
-  :description: |-
-    GUI: The configuration is now on a Config tab next to Results and Query Help, replacing the Admin menu, so opening it no longer replaces the search results
