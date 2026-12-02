@@ -1,7 +1,7 @@
 - :date: 01-December-2026
   :jira_id: '6073'
   :description: |-
-    Admin: Fix the Query Help tab being blank after opening Admin > Configuration
+    GUI: Fix the Query Help tab being blank after opening Admin > Configuration
 - :date: 30-November-2026
   :jira_id: '6069'
   :description: |-

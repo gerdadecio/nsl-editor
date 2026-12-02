@@ -38,8 +38,9 @@ class SearchControllerForEditorPageTest < ActionDispatch::IntegrationTest
     assert_select "a#user-dropdown-menu-link.dropdown-toggle",
                   true,
                   "Should show User menu link."
-    assert_select "a#admin-dropdown-menu-link.dropdown-toggle",
-                  true,
-                  "Should show Admin menu link."
+    assert_select "a#admin-dropdown-menu-link", false, "Should not show an Admin menu link."
+    assert_select "li#config-tab a#config-tab-link.main-body-tab-link[data-remote=true]",
+                  "Config",
+                  "Should show the Config tab."
   end
 end
