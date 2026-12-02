@@ -1,4 +1,8 @@
 - :date: 02-December-2026
+  :jira_id: '6074'
+  :description: |-
+    GUI: Creating a new record now switches back to the Results tab
+- :date: 02-December-2026
   :jira_id: '4396'
   :description: |-
     GUI: The configuration is now on a Config tab next to Results and Query Help, replacing the Admin menu, so opening it no longer replaces the search results
