@@ -1,0 +1,4 @@
+- :date: 02-December-2026
+  :jira_id: '6074'
+  :description: |-
+    GUI: Creating a new record now switches back to the Results tab
