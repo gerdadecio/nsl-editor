@@ -38,4 +38,25 @@ class NameShowRefreshTabForEditorTest < ActionDispatch::IntegrationTest
                   "Refresh",
                   "Should show 'Refresh' tab."
   end
+
+  test "confirm refresh children link should show the busy indicator" do
+    Name.stub_any_instance(:sub_tree_size, 1) do
+      sign_in_as_fake_user(
+        username: "fred",
+        full_name: "Fred Jones",
+        groups: [ "edit" ]
+      ) do
+        get name_tab_path(id: @name.id, tab: "tab_refresh"),
+          headers: { "Accept" => "application/javascript" }
+      end
+    end
+    assert_response :success
+    assert_select "a#confirm-name-refresh-children-button[data-controller='busy-indicator']" \
+                  "[data-action='busy-indicator#start'][data-disable='true']" \
+                  "[data-busy-indicator-disable-value='confirm-name-refresh-children-button cancel-refresh-children-link name-refresh-tab']" \
+                  "[data-busy-indicator-empty-value='search-result-details-error-message-container']" \
+                  "[data-busy-indicator-show-value='refresh-children-spinner']",
+                  true
+    assert_select "div#refresh-children-spinner.hidden", /Refreshing/
+  end
 end
