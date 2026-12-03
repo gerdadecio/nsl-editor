@@ -1,4 +1,8 @@
 - :date: 03-December-2026
+  :jira_id: '6072'
+  :description: |-
+    Loader: Soft-deleted names are no longer offered as matches, and soft-deleted instances are no longer offered for misapplications, as an existing instance to use, or for copy-and-append (copy-and-append also no longer copies soft-deleted synonyms)
+- :date: 03-December-2026
   :jira_id: '6071'
   :description: |-
     jQuery removal: Move the "Deleting...", "Refreshing...", "Querying stats..." and "Working...." indicators off jQuery. The spinner now stops if the request fails, the refresh descendent names Confirm button can't be clicked twice, and the Batch tab's Create Preferred Matches and Create Draft Instances buttons now show "Working...." while they run

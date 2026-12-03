@@ -1,4 +1,0 @@
-- :date: 03-December-2026
-  :jira_id: '6072'
-  :description: |-
-    Loader: Soft-deleted names are no longer offered as matches, and soft-deleted instances are no longer offered for misapplications, as an existing instance to use, or for copy-and-append (copy-and-append also no longer copies soft-deleted synonyms)
