@@ -223,6 +223,7 @@ class Loader::Name < ApplicationRecord
       simple_name + " MS"
     ])
       .where(duplicate_of_id: nil)
+      .not_soft_deleted
       .joins(:name_type).where(name_type: { scientific: true })
       .order(MATCH_ORDER)
   end
@@ -295,6 +296,7 @@ class Loader::Name < ApplicationRecord
       "regexp_replace(simple_name,'[)(]','','g') = regexp_replace(regexp_replace(?,' [A-z][A-z]* Herbarium','','i'),'[)(]','','g')", simple_name
     ])
       .where(duplicate_of_id: nil)
+      .not_soft_deleted
       .order(MATCH_ORDER)
   end
 
@@ -306,6 +308,7 @@ class Loader::Name < ApplicationRecord
   def matches_tweaked_for_cultivar
     ::Name.where(simple_name: simple_name)
       .where(duplicate_of_id: nil)
+      .not_soft_deleted
       .order(MATCH_ORDER)
   end
 

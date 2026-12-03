@@ -13,7 +13,7 @@
     <%= form.hidden_field :copy_append_from_existing_use_batch_def_ref, value: false %>
     <%= form.hidden_field :standalone_instance_found, value: true %>
   <table border="0">
-  <% results = Search::OnName::WithInstances.new([match.name]).names_with_instances %>
+  <% results = Search::OnName::WithInstances.new([match.name]).names_with_instances.reject(&:soft_deleted?) %>
   <% results.each do |record| %>
     <% give_me_focus = false %>
     <% case record.display_as %>
