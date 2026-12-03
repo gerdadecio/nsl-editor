@@ -1,4 +1,4 @@
-  <% matching_name.instances.sort{|x,y| x.reference.iso_pub_date_for_sorting <=> y.reference.iso_pub_date_for_sorting}.each do |instance| %>
+  <% matching_name.instances.where(deleted_at: nil).includes(:reference, :instance_type).sort{|x,y| x.reference.iso_pub_date_for_sorting <=> y.reference.iso_pub_date_for_sorting}.each do |instance| %>
       <% unless instance.instance_type.relationship? %>
 
         <% loader_name_match = Loader::Name::Match.new %>
