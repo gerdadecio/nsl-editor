@@ -22,6 +22,7 @@
 #
 #  id                :bigint           not null, primary key
 #  abbrev            :string(20)       not null
+#  cultivar          :boolean          default(FALSE), not null
 #  deprecated        :boolean          default(FALSE), not null
 #  description_html  :text
 #  display_name      :text             not null
@@ -31,6 +32,7 @@
 #  major             :boolean          default(FALSE), not null
 #  name              :string(50)       not null
 #  sort_order        :integer          default(0), not null
+#  unranked          :boolean          default(FALSE), not null
 #  use_verbatim_rank :boolean          default(FALSE), not null
 #  visible_in_name   :boolean          default(TRUE), not null
 #  name_group_id     :bigint           not null
