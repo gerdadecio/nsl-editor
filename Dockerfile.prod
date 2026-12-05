@@ -1,0 +1,87 @@
+# syntax=docker/dockerfile:1
+#
+# Self-contained production image for the NSL Editor (Rails).
+#
+# Baked in: application code, gems, precompiled assets.
+# Not baked in: per-shard configuration and secrets. Those stay on EFS, as they
+# do for the pet container:
+#
+#   /efs/config/<APP_NAME>/editor-r7-config.rb
+#   /efs/config/<APP_NAME>/editor-database.yml
+#   /efs/config/<APP_NAME>/editor.env          (optional: SECRET_KEY_BASE,
+#                                               RAILS_MASTER_KEY)
+#
+# APP_NAME is set by the ECS task definition; the entrypoint points
+# $HOME/.nsl at /efs/config/$APP_NAME, which is where the app looks by default.
+#
+# The existing Dockerfile in this directory is the TeamCity build that produces
+# ruby-editor.tgz for the pet container; this file does not replace it until
+# every environment is converted.
+#
+# The build requires .nsl/editor-r7-config.rb and .nsl/editor-database.yml in
+# the build context, because production.rb loads the config at boot and
+# database.yml is ERB. The TeamCity build script already copies .nsl in.
+
+ARG RUBY_VERSION=3.4.12
+
+# ---------------------------------------------------------------------------
+# Build stage: the same steps as the existing TeamCity tarball build
+# ---------------------------------------------------------------------------
+FROM ruby:${RUBY_VERSION}-bookworm AS builder
+
+# Match the Bundler settings in the existing Dockerfile. Installing to
+# /usr/local/bundle (rather than ./.bundle) lets the runtime stage copy the
+# gems across unchanged.
+ENV BUNDLE_SIMULATE_VERSION=4 \
+    BUNDLE_PATH=/usr/local/bundle
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential \
+      libpq-dev \
+      ed \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY Gemfile Gemfile.lock ./
+RUN gem install bundler -v "$(tail -1 Gemfile.lock | tr -d ' ')" --no-document
+RUN bundle install
+
+COPY . .
+
+# build_prod runs assets:precompile with RAILS_RELATIVE_URL_ROOT=/nsl/editor,
+# updates the build timestamp and removes test/git files - the same task the
+# TeamCity build runs. The config is mounted only for this step, so it is not
+# stored in an image layer.
+RUN --mount=type=bind,source=.nsl,target=/root/.nsl \
+    RAILS_ENV=production bundle exec rake build_prod
+
+RUN rm -rf .git .github .bundle .nsl .nsl-test-configs test spec tmp log \
+ && find config -name '*.key' -delete
+
+# ---------------------------------------------------------------------------
+# Runtime stage: the same packages as the current editor runtime image
+# ---------------------------------------------------------------------------
+FROM ruby:${RUBY_VERSION}-bookworm
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      vim \
+      less \
+      rsync \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV RAILS_ENV=production \
+    RAILS_SERVE_STATIC_FILES=true \
+    PORT=3000
+
+WORKDIR /app
+
+COPY --from=builder /usr/local/bundle /usr/local/bundle
+COPY --from=builder /app /app
+COPY docker-entrypoint.sh /usr/local/bin/editor-entrypoint
+RUN chmod 0755 /usr/local/bin/editor-entrypoint \
+ && mkdir -p /app/tmp/pids /app/log
+
+EXPOSE 3000
+
+ENTRYPOINT ["/usr/local/bin/editor-entrypoint"]
