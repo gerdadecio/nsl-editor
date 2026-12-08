@@ -1537,7 +1537,9 @@ CREATE TABLE public.name_rank (
     description_html text,
     rdf_id character varying(50),
     use_verbatim_rank boolean DEFAULT false NOT NULL,
-    display_name text NOT NULL
+    display_name text NOT NULL,
+    unranked boolean DEFAULT false NOT NULL,
+    cultivar boolean DEFAULT false NOT NULL
 );
 
 
