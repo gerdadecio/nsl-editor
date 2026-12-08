@@ -1,3 +1,7 @@
+- :date: 08-December-2026
+  :jira_id: ''
+  :description: |-
+    Dependabot: Update webmock (test gem) from 3.41.0 to 3.42.0
 - :date: 03-December-2026
   :jira_id: '6072'
   :description: |-
