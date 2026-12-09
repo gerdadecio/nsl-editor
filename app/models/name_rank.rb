@@ -171,7 +171,7 @@ class NameRank < ApplicationRecord
   end
 
   def self.options_for_category(name_category = :unknown, rank)
-    case name_category
+    case name_category.try(:name)
     when NameCategory::CULTIVAR_HYBRID_CATEGORY
       cultivar_hybrid_options
     when NameCategory::CULTIVAR_CATEGORY
@@ -198,19 +198,12 @@ class NameRank < ApplicationRecord
   end
 
   def self.cultivar_hybrid_options
-    where("deprecated is false")
-      .where("(name not like '%[%' or name = '[unranked]') ")
-      .where(" sort_order >= (select sort_order from name_rank where lower(name)
-    = 'species')")
-      .order(:sort_order)
-      .collect { |rank| [ rank.name, rank.id ] }
+    cultivar_options
   end
 
   def self.cultivar_options
-    where("deprecated is false")
-      .where("name not like '%[%' or name = '[unranked]' ")
-      .where(" sort_order >= (select sort_order from name_rank where lower(name)
-    = 'species')")
+    not_deprecated
+      .where(cultivar: true)
       .order(:sort_order)
       .collect { |rank| [ rank.name, rank.id ] }
   end

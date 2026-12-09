@@ -7,13 +7,14 @@ RSpec.describe(NameRank, type: :model) do
   # each example proves which column the option label comes from.
   let(:name_group) { create(:name_group) }
 
-  def build_rank(name, sort_order, deprecated: false)
+  def build_rank(name, sort_order, deprecated: false, cultivar: false)
     create(
       :name_rank,
       name: name,
       display_name: "#{name} display",
       sort_order: sort_order,
       deprecated: deprecated,
+      cultivar: cultivar,
       name_group: name_group,
     )
   end
@@ -102,36 +103,29 @@ RSpec.describe(NameRank, type: :model) do
   describe ".cultivar_options" do
     subject(:options) { described_class.cultivar_options }
 
-    it "labels each option with the rank name, not the display name" do
-      expect(options).to(eq([
-        [ "Species", species.id ],
-        [ "Varietas", varietas.id ],
-        [ "[unranked]", unranked.id ]
-      ]))
+    let!(:cultivar_rank) { build_rank("Cultivar", 45, cultivar: true) }
+    let!(:deprecated_cultivar_rank) { build_rank("Old cultivar", 46, deprecated: true, cultivar: true) }
+
+    it "offers only the ranks flagged cultivar, labelled with the rank name" do
+      expect(options).to(eq([ [ "Cultivar", cultivar_rank.id ] ]))
     end
 
-    it "excludes bracketed ranks other than [unranked]" do
-      expect(options.collect(&:first)).not_to(include("[infraspecies]"))
+    it "excludes ranks not flagged cultivar" do
+      expect(options.collect(&:first)).not_to(include("Species", "Varietas", "[unranked]"))
     end
 
-    it "excludes ranks above species" do
-      expect(options.collect(&:first)).not_to(include("Genus", "Familia"))
+    it "excludes deprecated cultivar ranks" do
+      expect(options.collect(&:first)).not_to(include("Old cultivar"))
     end
   end
 
   describe ".cultivar_hybrid_options" do
     subject(:options) { described_class.cultivar_hybrid_options }
 
-    it "labels each option with the rank name, not the display name" do
-      expect(options).to(eq([
-        [ "Species", species.id ],
-        [ "Varietas", varietas.id ],
-        [ "[unranked]", unranked.id ]
-      ]))
-    end
+    let!(:cultivar_rank) { build_rank("Cultivar", 45, cultivar: true) }
 
-    it "excludes bracketed ranks other than [unranked]" do
-      expect(options.collect(&:first)).not_to(include("[infraspecies]"))
+    it "offers only the ranks flagged cultivar, labelled with the rank name" do
+      expect(options).to(eq([ [ "Cultivar", cultivar_rank.id ] ]))
     end
   end
 
@@ -150,6 +144,24 @@ RSpec.describe(NameRank, type: :model) do
 
       expect(options).to(eq(described_class.above_family_options))
       expect(options.collect(&:first)).to(eq([ "Regnum", "Familia" ]))
+    end
+
+    context "with a cultivar rank" do
+      let!(:cultivar_rank) { build_rank("Cultivar", 45, cultivar: true) }
+
+      it "offers only cultivar ranks for a cultivar name" do
+        cultivar = create(:name_category, name: NameCategory::CULTIVAR_CATEGORY)
+
+        expect(described_class.options_for_category(cultivar, species))
+          .to(eq([ [ "Cultivar", cultivar_rank.id ] ]))
+      end
+
+      it "offers only cultivar ranks for a cultivar hybrid name" do
+        cultivar_hybrid = create(:name_category, name: NameCategory::CULTIVAR_HYBRID_CATEGORY)
+
+        expect(described_class.options_for_category(cultivar_hybrid, species))
+          .to(eq([ [ "Cultivar", cultivar_rank.id ] ]))
+      end
     end
   end
 
