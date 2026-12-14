@@ -71,6 +71,16 @@ class RankOptionTest < ActiveSupport::TestCase
     assert_empty(options)
   end
 
+  test "scientific ranks below family exclude those flagged cultivar" do
+    name_ranks(:varietas).update!(cultivar: true)
+    ranks = NameRank.options_for_category(
+      name_categories(:scientific),
+      NameRank.species
+    ).collect(&:first)
+    assert_includes(ranks, "Species")
+    assert_not_includes(ranks, "Varietas")
+  end
+
   def family_and_above(ranks)
     assert(ranks.include?("Regnum"), "Ranks should include 'Regnum'")
     assert(ranks.include?("Division"), "Ranks should include 'Division'")

@@ -210,6 +210,7 @@ class NameRank < ApplicationRecord
 
   def self.below_family_options
     where("deprecated is false")
+      .where(cultivar: false)
       .where(" sort_order > (select sort_order from name_rank where name in (?))", names_for(FAMILIA))
       .order(:sort_order)
       .collect { |rank| [ rank.name, rank.id ] }

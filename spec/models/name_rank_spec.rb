@@ -83,6 +83,12 @@ RSpec.describe(NameRank, type: :model) do
     it "excludes deprecated ranks" do
       expect(options.collect(&:first)).not_to(include("Forma"))
     end
+
+    it "excludes ranks flagged cultivar" do
+      build_rank("Cultivar", 45, cultivar: true)
+
+      expect(options.collect(&:first)).not_to(include("Cultivar"))
+    end
   end
 
   describe ".above_family_options" do
