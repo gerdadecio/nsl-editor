@@ -46,6 +46,7 @@ class NamesController < ApplicationController
       :refresh_children,
       :refresh_name_path_field
     ]
+  before_action :find_new_menu_option, only: [ :new_row, :new ]
 
   # GET /names/1
   # GET /names/1.json
@@ -103,7 +104,7 @@ class NamesController < ApplicationController
     @tab_index = (params[:tabIndex] || "40").to_i
     @category = params[:category]
     @category_display = @category.gsub(/[_-]/, " ")
-    @name = new_name_for_category
+    @name = @menu_option.build
     @no_search_result_details = true
     render(:new)
   end
@@ -245,27 +246,11 @@ class NamesController < ApplicationController
     )
   end
 
-  def new_name_for_category
-    case params[:category]
-    when /scientific\z/
-      Name::AsNew.scientific
-    when /scientific.family.or.above/
-      Name::AsNew.scientific_family_or_above
-    when "phrase"
-      Name::AsNew.phrase
-    when /hybrid.formula\z/
-      Name::AsNew.scientific_hybrid
-    when /hybrid.formula.unknown.2nd.parent/
-      Name::AsNew.scientific_hybrid_unknown_2nd_parent
-    when /cultivar.hybrid/
-      Name::AsNew.cultivar_hybrid
-    when /cultivar\z/
-      Name::AsNew.cultivar
-    when /named.hybrid/
-      Name::AsNew.named_hybrid
-    else
-      Name::AsNew.other
-    end
+  # New > Name menu items the dataset doesn't offer (see Name::NewMenuOption)
+  # can't be opened by URL either.
+  def find_new_menu_option
+    @menu_option = Name::NewMenuOption.find_available(params[:type] || params[:category])
+    head :not_found if @menu_option.nil?
   end
 
   def check_children(name_before_change)
