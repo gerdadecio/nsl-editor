@@ -77,6 +77,12 @@ class NamesNewMenuDisabledCategoriesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "new form ignores a type query param that names another item" do
+    hide_cultivars
+    get_js(new_name_with_category_and_random_id_path(category: "cultivar", random_id: "123", type: "scientific"))
+    assert_response :not_found
+  end
+
   test "new row for a category still offered works" do
     hide_cultivars
     get_js(name_new_row_path(type: "scientific-family-or-above"))

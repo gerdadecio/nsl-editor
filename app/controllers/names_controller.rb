@@ -251,7 +251,8 @@ class NamesController < ApplicationController
   # New > Name menu items the dataset doesn't offer (see Name::NewMenuOption)
   # can't be opened by URL either.
   def find_new_menu_option
-    @menu_option = Name::NewMenuOption.find_available(params[:type] || params[:category])
+    slug = action_name == "new" ? params[:category] : params[:type]
+    @menu_option = Name::NewMenuOption.find_available(slug)
     head :not_found if @menu_option.nil?
   end
 
