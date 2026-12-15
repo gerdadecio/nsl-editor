@@ -4,6 +4,7 @@
 #   This file is part of the NSL Editor.
 #   Licensed under the Apache License, Version 2.0
 require "test_helper"
+require "minitest/mock"
 
 # NSL-6078: the New > Name menu offers only the name categories the dataset
 # has enabled (name_category.enabled).
@@ -51,6 +52,30 @@ class NameNewMenuOptionTest < ActiveSupport::TestCase
     assert Name::NewMenuOption.category_available?(NameCategory::CULTIVAR_CATEGORY)
     disable("cultivar")
     assert_not Name::NewMenuOption.category_available?(NameCategory::CULTIVAR_CATEGORY)
+  end
+
+  test "available_for gives name editors every item" do
+    ability = Ability.new(SessionUser.new(groups: [ "edit" ]))
+    assert_equal ALL_SLUGS, Name::NewMenuOption.available_for(ability).map(&:slug)
+  end
+
+  test "available_for gives common-name editors only other names" do
+    ability = Object.new
+    def ability.can?(action, _subject) = action == :create_common_name
+    assert_equal [ "other" ], Name::NewMenuOption.available_for(ability).map(&:slug)
+  end
+
+  test "available_for gives readers nothing" do
+    ability = Object.new
+    def ability.can?(*) = false
+    assert_empty Name::NewMenuOption.available_for(ability)
+  end
+
+  test "NameCategory.enabled treats every category as enabled without the column" do
+    NameCategory.stub(:column_names, NameCategory.column_names - [ "enabled" ]) do
+      disable("cultivar")
+      assert_equal NameCategory.count, NameCategory.enabled.count
+    end
   end
 
   test "each item builds a name in its own category" do

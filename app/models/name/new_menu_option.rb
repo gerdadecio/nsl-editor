@@ -50,12 +50,24 @@ class Name::NewMenuOption
   ].freeze
 
   def self.enabled_categories
-    NameCategory.where(enabled: true).pluck(:name)
+    NameCategory.enabled.pluck(:name)
   end
 
   def self.available
     enabled = enabled_categories
     OPTIONS.select { |option| enabled.include?(option.category) }
+  end
+
+  # The items a user may see: everything for name editors, only "other"
+  # names for common-name editors.
+  def self.available_for(ability)
+    if ability.can?(:manage, Name)
+      available
+    elsif ability.can?(:create_common_name, Name)
+      available.select { |option| option.category == NameCategory::OTHER_CATEGORY }
+    else
+      []
+    end
   end
 
   # Slugs arrive with spaces or hyphens ("hybrid formula", "hybrid-formula").

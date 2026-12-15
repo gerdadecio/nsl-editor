@@ -71,6 +71,8 @@ class NamesController < ApplicationController
     @tab = "tab_edit"
     @tab_index = 1
     if params[:new_category].present?
+      return head(:not_found) if !Name::NewMenuOption.category_available?(params[:new_category])
+
       @name.change_category_name_to = params[:new_category]
     else
       throw("No new category param")

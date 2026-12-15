@@ -1,12 +1,4 @@
-<%
-  name_menu_options = if can?(:manage, Name)
-                        Name::NewMenuOption.available
-                      elsif can?(:create_common_name, Name)
-                        Name::NewMenuOption.available.select { |option| option.slug == "other" }
-                      else
-                        []
-                      end
-%>
+<% name_menu_options = Name::NewMenuOption.available_for(current_ability) %>
 <ul id="create-name-dropdown-submenu" class="dropdown-menu" role="menu">
 <% name_menu_options.chunk_while { |a, b| a.group == b.group }.each_with_index do |group, index| %>
   <% if index.positive? %>

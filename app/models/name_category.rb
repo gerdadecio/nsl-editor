@@ -64,6 +64,14 @@ class NameCategory < ApplicationRecord
   OTHER_CATEGORY = "other"
 
   has_many :name_types
+
+  # Categories this dataset offers for new names (NSL-6078). Until a
+  # dataset's database has the enabled column, every category counts as
+  # enabled, so the Editor can be released before the schema change.
+  def self.enabled
+    column_names.include?("enabled") ? where(enabled: true) : all
+  end
+
   def self.phrase_name
     where("name = 'phrase name'").first
   end

@@ -56,6 +56,27 @@ class NamesNewMenuDisabledCategoriesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "edit tab hides the convert button when its target category is disabled" do
+    name = names(:a_cultivar)
+    show_edit_tab = lambda do
+      sign_in_as_fake_user(username: "fred", full_name: "Fred Jones", groups: [ "edit" ]) do
+        get name_tab_path(id: name.id, tab: "tab_edit"), headers: { "Accept" => "application/javascript" }
+      end
+      assert_response :success
+    end
+    show_edit_tab.call
+    assert_select "a.change-name-category-on-edit-tab", /Convert to cultivar hybrid/
+    hide_cultivars
+    show_edit_tab.call
+    assert_select "a.change-name-category-on-edit-tab", false
+  end
+
+  test "edit as a disabled category is not found" do
+    hide_cultivars
+    get_js(name_edit_as_category_path(id: names(:a_cultivar).id, tab: "tab_edit", new_category: "cultivar hybrid"))
+    assert_response :not_found
+  end
+
   test "new row for a category still offered works" do
     hide_cultivars
     get_js(name_new_row_path(type: "scientific-family-or-above"))
