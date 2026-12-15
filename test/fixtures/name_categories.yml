@@ -4,6 +4,7 @@
 #
 #  id                            :bigint           not null, primary key
 #  description_html              :text
+#  enabled                       :boolean          default(TRUE), not null
 #  lock_version                  :bigint           default(0), not null
 #  max_parents_allowed           :integer          default(0), not null
 #  min_parents_required          :integer          default(0), not null

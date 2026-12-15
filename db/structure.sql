@@ -6043,7 +6043,8 @@ CREATE TABLE public.name_category (
     takes_hybrid_scoped_parent boolean DEFAULT false NOT NULL,
     takes_name_element boolean DEFAULT false NOT NULL,
     takes_verbatim_rank boolean DEFAULT false NOT NULL,
-    takes_rank boolean DEFAULT false NOT NULL
+    takes_rank boolean DEFAULT false NOT NULL,
+    enabled boolean DEFAULT true NOT NULL
 );
 
 
