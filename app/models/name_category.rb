@@ -23,6 +23,7 @@
 #
 #  id                            :bigint           not null, primary key
 #  description_html              :text
+#  enabled                       :boolean          default(TRUE), not null
 #  lock_version                  :bigint           default(0), not null
 #  max_parents_allowed           :integer          default(0), not null
 #  min_parents_required          :integer          default(0), not null
@@ -63,6 +64,14 @@ class NameCategory < ApplicationRecord
   OTHER_CATEGORY = "other"
 
   has_many :name_types
+
+  # Categories this dataset offers for new names (NSL-6078). Until a
+  # dataset's database has the enabled column, every category counts as
+  # enabled, so the Editor can be released before the schema change.
+  def self.enabled
+    column_names.include?("enabled") ? where(enabled: true) : all
+  end
+
   def self.phrase_name
     where("name = 'phrase name'").first
   end
