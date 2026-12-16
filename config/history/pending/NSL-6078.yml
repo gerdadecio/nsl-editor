@@ -1,0 +1,4 @@
+- :date: 16-December-2026
+  :jira_id: '6078'
+  :description: |-
+    New Name menu: Dynamically display the New Name menu items based on the categories enabled for the dataset
