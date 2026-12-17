@@ -1,4 +1,0 @@
-- :date: 17-December-2026
-  :jira_id: '6078'
-  :description: |-
-    New Name menu: Match name categories on their code (rdf_id), so datasets can give categories display names such as "Scientific name"
