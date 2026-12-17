@@ -171,7 +171,7 @@ class NameRank < ApplicationRecord
   end
 
   def self.options_for_category(name_category = :unknown, rank)
-    case name_category.try(:name)
+    case name_category.try(:code)
     when NameCategory::CULTIVAR_HYBRID_CATEGORY
       cultivar_hybrid_options
     when NameCategory::CULTIVAR_CATEGORY

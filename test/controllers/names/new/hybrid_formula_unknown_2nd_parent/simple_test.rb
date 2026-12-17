@@ -34,6 +34,6 @@ class NamesNewScientHybridFormulaUnk2ParSimpleTest < ActionDispatch::Integration
     assert_response :success,
                     "Cannot open form for a new scientific hybrid formula
                     unknown 2nd parent name"
-    assert_select("h4", /New Scientific Hybrid Formula Unknown 2nd Parent Name/)
+    assert_select("h4", /New Hybrid Formula Unknown 2nd Parent Name/)
   end
 end

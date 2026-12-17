@@ -33,11 +33,18 @@ module Name::Enterable
   delegate :requires_higher_ranked_parent?, to: :category_for_edit
 
   def category_name_for_edit
-    change_category_name_to.presence || name_type.name_category.name
+    change_category_name_to.presence || name_type.name_category.code
   end
 
+  # Cached per category code: several delegated methods and the form views
+  # call this on every render. Keyed by code so a change to
+  # change_category_name_to or the name type still looks up afresh.
   def category_for_edit
-    NameCategory.find_by_name(category_name_for_edit)
+    @category_for_edit ||= {}
+    code = category_name_for_edit
+    return @category_for_edit[code] if @category_for_edit.key?(code)
+
+    @category_for_edit[code] = NameCategory.find_by_code(code)
   end
 
   # Default to false, so that this field

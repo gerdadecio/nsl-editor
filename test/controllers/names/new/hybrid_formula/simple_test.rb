@@ -33,7 +33,7 @@ class NamesNewScientificHybridFormulaSimpleTest < ActionDispatch::IntegrationTes
     end
     assert_response :success,
                     "Cannot get form for a new hybrid formula name"
-    assert_select("h4", /New Scientific Hybrid Formula Name/)
+    assert_select("h4", /New Hybrid Formula Name/)
   end
 
   # The First Parent of a hybrid being created is the same shared

@@ -27,16 +27,16 @@ class CategoryTest < ActiveSupport::TestCase
 
   test "scientific hybrid formula category" do
     assert NameCategory::SCIENTIFIC_HYBRID_FORMULA_CATEGORY ==
-      "scientific hybrid formula",
+      "scientific-hybrid-formula",
            "NameCategory::SCIENTIFIC_HYBRID_FORMULA_CATEGORY should
-           equal 'scientific hybrid formula'"
+           equal 'scientific-hybrid-formula'"
   end
 
   test "scientific hybrid formula unknown 2nd parent category" do
     assert NameCategory::SCIENTIFIC_HYBRID_FORMULA_UNKNOWN_2ND_PARENT_CATEGORY ==
-      "scientific hybrid formula unknown 2nd parent",
-           "NameCategory::SCIENTIFIC_HYBRID_FORMULA_unknown 2nd parent CATEGORY
-           should equal 'scientific hybrid formula unknown 2nd parent'"
+      "scientific-hybrid-formula-unknown-2nd-parent",
+           "NameCategory::SCIENTIFIC_HYBRID_FORMULA_UNKNOWN_2ND_PARENT_CATEGORY
+           should equal 'scientific-hybrid-formula-unknown-2nd-parent'"
   end
 
   test "cultivar category" do
@@ -45,8 +45,8 @@ class CategoryTest < ActiveSupport::TestCase
   end
 
   test "cultivar hybrid category" do
-    assert NameCategory::CULTIVAR_HYBRID_CATEGORY == "cultivar hybrid",
-           "NameCategory::CULTIVAR_HYBRID_CATEGORY should equal 'cultivar hybrid'"
+    assert NameCategory::CULTIVAR_HYBRID_CATEGORY == "cultivar-hybrid",
+           "NameCategory::CULTIVAR_HYBRID_CATEGORY should equal 'cultivar-hybrid'"
   end
 
   test "other category" do

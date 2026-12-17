@@ -10,7 +10,8 @@
 # type and rank choices on the form.
 #
 # An item is available when its category exists in this dataset's
-# name_category table and is enabled (name_category.enabled). A dataset
+# name_category table (matched on NameCategory#code) and is enabled
+# (name_category.enabled). A dataset
 # turns categories off by setting enabled = false, e.g. cultivar in AFD.
 class Name::NewMenuOption
   Option = Data.define(:slug, :label, :category, :group, :factory) do
@@ -50,7 +51,7 @@ class Name::NewMenuOption
   ].freeze
 
   def self.enabled_categories
-    NameCategory.enabled.pluck(:name)
+    NameCategory.enabled_codes
   end
 
   def self.available

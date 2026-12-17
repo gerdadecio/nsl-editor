@@ -34,7 +34,7 @@
 FactoryBot.define do
   factory :name_category do
     sort_order { 1 }
-    sequence(:rdf_id) { |n| "sample_rdf_#{n}" }
+    rdf_id { NameCategory.code_for(nil, name) }
     max_parents_allowed { 1 }
     min_parents_required { 1 }
     requires_family { true }
