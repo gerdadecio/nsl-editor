@@ -9,7 +9,7 @@ require "test_helper"
 # Their items leave the New > Name menu and can't be opened by URL.
 class NamesNewMenuDisabledCategoriesTest < ActionDispatch::IntegrationTest
   def hide_cultivars
-    NameCategory.where(name: [ "cultivar", "cultivar hybrid" ]).update_all(enabled: false)
+    NameCategory.where(rdf_id: [ "cultivar", "cultivar-hybrid" ]).update_all(enabled: false)
   end
 
   def menu_links(groups: [ "edit" ])
@@ -73,7 +73,7 @@ class NamesNewMenuDisabledCategoriesTest < ActionDispatch::IntegrationTest
 
   test "edit as a disabled category is not found" do
     hide_cultivars
-    get_js(name_edit_as_category_path(id: names(:a_cultivar).id, tab: "tab_edit", new_category: "cultivar hybrid"))
+    get_js(name_edit_as_category_path(id: names(:a_cultivar).id, tab: "tab_edit", new_category: NameCategory::CULTIVAR_HYBRID_CATEGORY))
     assert_response :not_found
   end
 

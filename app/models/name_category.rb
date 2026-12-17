@@ -52,16 +52,23 @@ class NameCategory < ApplicationRecord
   self.table_name = "name_category"
   self.primary_key = "id"
   self.sequence_name = "nsl_global_seq"
+  # Category codes, matched against code (rdf_id, or name as a slug).
   SCIENTIFIC_CATEGORY = "scientific"
-  SCIENTIFIC_HYBRID_FORMULA_CATEGORY = "scientific hybrid formula"
+  SCIENTIFIC_HYBRID_FORMULA_CATEGORY = "scientific-hybrid-formula"
   SCIENTIFIC_HYBRID_FORMULA_UNKNOWN_2ND_PARENT_CATEGORY =
-    "scientific hybrid formula unknown 2nd parent"
-  PHRASE_NAME = "phrase name"
-  NAMED_HYBRID = "named hybrid"
+    "scientific-hybrid-formula-unknown-2nd-parent"
+  PHRASE_NAME = "phrase-name"
+  NAMED_HYBRID = "named-hybrid"
   CULTIVAR_CATEGORY = "cultivar"
-  CULTIVAR_HYBRID_CATEGORY = "cultivar hybrid"
-  NAMED_HYBRID_CATEGORY = "named hybrid"
+  CULTIVAR_HYBRID_CATEGORY = "cultivar-hybrid"
+  NAMED_HYBRID_CATEGORY = "named-hybrid"
   OTHER_CATEGORY = "other"
+  CODES = [
+    SCIENTIFIC_CATEGORY, SCIENTIFIC_HYBRID_FORMULA_CATEGORY,
+    SCIENTIFIC_HYBRID_FORMULA_UNKNOWN_2ND_PARENT_CATEGORY, PHRASE_NAME,
+    NAMED_HYBRID_CATEGORY, CULTIVAR_CATEGORY, CULTIVAR_HYBRID_CATEGORY,
+    OTHER_CATEGORY
+  ].freeze
 
   has_many :name_types
 
@@ -72,8 +79,39 @@ class NameCategory < ApplicationRecord
     column_names.include?("enabled") ? where(enabled: true) : all
   end
 
+  # A category's stable code (NSL-6078). name is a display label that can
+  # differ between datasets ("Scientific name"); rdf_id holds the code
+  # ("scientific"). When rdf_id is blank or not one of CODES (a dataset that
+  # has not filled it in, or holds some other identifier there), the code
+  # falls back to name as a slug: "scientific hybrid formula" gives
+  # "scientific-hybrid-formula".
+  def self.code_for(rdf_id, name)
+    code = rdf_id.to_s.strip.downcase
+    return code if CODES.include?(code)
+
+    name.to_s.strip.downcase.tr(" ", "-")
+  end
+
+  # Matches the way code_for builds a code: rdf_id first, then name as a
+  # slug, both ignoring case and surrounding spaces.
+  def self.find_by_code(code)
+    return if code.blank?
+
+    code = code.to_s.strip.downcase
+    find_by("lower(trim(rdf_id)) = ?", code) ||
+      find_by("lower(trim(name)) = ?", code.tr("-", " "))
+  end
+
+  def self.enabled_codes
+    enabled.pluck(:rdf_id, :name).map { |rdf_id, name| code_for(rdf_id, name) }
+  end
+
   def self.phrase_name
-    where("name = 'phrase name'").first
+    find_by_code(PHRASE_NAME)
+  end
+
+  def code
+    self.class.code_for(rdf_id, name)
   end
 
   def needs_top_buttons?
@@ -81,35 +119,35 @@ class NameCategory < ApplicationRecord
   end
 
   def scientific?
-    name == SCIENTIFIC_CATEGORY
+    code == SCIENTIFIC_CATEGORY
   end
 
   def scientific_hybrid_formula?
-    name == SCIENTIFIC_HYBRID_FORMULA_CATEGORY
+    code == SCIENTIFIC_HYBRID_FORMULA_CATEGORY
   end
 
   def scientific_hybrid_formula_unknown_2nd_parent?
-    name == SCIENTIFIC_HYBRID_FORMULA_UNKNOWN_2ND_PARENT_CATEGORY
+    code == SCIENTIFIC_HYBRID_FORMULA_UNKNOWN_2ND_PARENT_CATEGORY
   end
 
   def cultivar?
-    name == CULTIVAR_CATEGORY
+    code == CULTIVAR_CATEGORY
   end
 
   def cultivar_hybrid?
-    name == CULTIVAR_HYBRID_CATEGORY
+    code == CULTIVAR_HYBRID_CATEGORY
   end
 
   def phrase_name?
-    name == PHRASE_NAME
+    code == PHRASE_NAME
   end
 
   def named_hybrid?
-    name == NAMED_HYBRID
+    code == NAMED_HYBRID
   end
 
   def other?
-    name == OTHER_CATEGORY
+    code == OTHER_CATEGORY
   end
 
   # count the types?

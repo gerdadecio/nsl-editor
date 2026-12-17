@@ -45,7 +45,7 @@ class ConvertScientificToPhraseNameTest < ActionDispatch::IntegrationTest
   end
 
   test "the name under test is a scientific name with a legitimate status" do
-    assert_equal "scientific", @name.name_category.name
+    assert @name.name_category.scientific?
     assert_equal "legitimate", @name.name_status.name
   end
 

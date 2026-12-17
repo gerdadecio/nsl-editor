@@ -16,8 +16,8 @@ class NameNewMenuOptionTest < ActiveSupport::TestCase
     other
   ].freeze
 
-  def disable(*category_names)
-    NameCategory.where(name: category_names).update_all(enabled: false)
+  def disable(*codes)
+    NameCategory.where(rdf_id: codes).update_all(enabled: false)
   end
 
   test "offers every item in menu order when every category is enabled" do
@@ -25,7 +25,7 @@ class NameNewMenuOptionTest < ActiveSupport::TestCase
   end
 
   test "disabled categories leave out their items" do
-    disable("cultivar", "cultivar hybrid")
+    disable("cultivar", "cultivar-hybrid")
     assert_equal ALL_SLUGS - %w[cultivar-hybrid cultivar],
                  Name::NewMenuOption.available.map(&:slug)
   end
@@ -80,8 +80,19 @@ class NameNewMenuOptionTest < ActiveSupport::TestCase
 
   test "each item builds a name in its own category" do
     Name::NewMenuOption::OPTIONS.each do |option|
-      assert_equal option.category, option.build.name_category.name, option.slug
+      assert_equal option.category, option.build.name_category.code, option.slug
     end
+  end
+
+  test "matches categories on rdf_id when name is a display label" do
+    assert_equal "Scientific name", name_categories(:scientific).name
+    assert_includes Name::NewMenuOption.available.map(&:slug), "scientific"
+  end
+
+  test "falls back to name as a slug when rdf_id is blank" do
+    name_categories(:scientific_hybrid_formula)
+      .update_columns(name: "scientific hybrid formula", rdf_id: nil)
+    assert_includes Name::NewMenuOption.available.map(&:slug), "hybrid-formula"
   end
 
   test "family or above starts at family rank" do
