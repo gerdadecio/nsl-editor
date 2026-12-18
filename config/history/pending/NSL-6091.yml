@@ -1,4 +1,0 @@
-- :date: 18-December-2026
-  :jira_id: '6091'
-  :description: |-
-    Batch loader: Bulk jobs started from a family search no longer fail on in-batch notes
