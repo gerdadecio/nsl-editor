@@ -10,6 +10,7 @@ require "tmpdir"
 
 # A year's page comes from its change files: a pending entry is enough for a
 # new year, a year with no entries is not found, and some years carry extras.
+# The Help menu links come from the same years.
 class HistoryActionsY2027Test < ActionDispatch::IntegrationTest
   test "a pending entry in a new year gives that year a page" do
     Dir.mktmpdir do |dir|
@@ -42,6 +43,18 @@ class HistoryActionsY2027Test < ActionDispatch::IntegrationTest
     get_history_for("2025")
     assert_response :success
     assert_select "h3", /Changes 2025 - 10 years of the Editor!/
+  end
+
+  test "the Help menu lists each year with dividers above 2024 and 2019" do
+    sign_in_as_fake_user(username: "fred", full_name: "Fred Jones", groups: []) do
+      get history_for_year_path(year: "2026")
+    end
+    assert_response :success
+    assert_select "a[href^='/history/2026']", "Changes 2026"
+    assert_select "a[title='Changes to the editor May - December 2015']", "Changes 2015"
+    # The newest year follows the divider that starts the year links.
+    after_divider = css_select("li.divider + li a[href^='/history/']").map(&:text)
+    assert_equal [ "Changes 2026", "Changes 2024", "Changes 2019" ], after_divider
   end
 
   private

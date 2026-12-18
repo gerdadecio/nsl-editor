@@ -30,6 +30,9 @@
       </li>
       <li role="presentation" class="divider"></li>
       <% History.years.each do |year| %>
+        <% if History.extras(year)[:divider_before] %>
+          <li role="presentation" class="divider"></li>
+        <% end %>
         <li role="presentation">
           <%= link_to "Changes #{year}", history_for_year_path(year, t: Time.now.to_i), title: History.extras(year)[:link_title] || "Changes to the editor in #{year}", tabindex: '-1' %>
         </li>
