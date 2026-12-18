@@ -20,7 +20,26 @@
 #   The year's entries are its pending files (config/history/pending/) followed
 #   by config/history/changes-<year>.yml. See ChangeHistory.
 class History
+  # One-off text for particular years: a page title or a note under it.
+  EXTRAS = {
+    2015 => { note: "The system was implemented in January 2015 and the change log started in May 2015.",
+              link_title: "Changes to the editor May - December 2015", },
+    2025 => { title: "2025 - 10 years of the Editor!" },
+  }.freeze
+
   def self.changes(year)
     ChangeHistory.changes(year)
+  end
+
+  # The Help menu asks on every page. Outside development and test the change
+  # files only change with a deploy, so read them once.
+  def self.years
+    return ChangeHistory.years if Rails.env.local?
+
+    @years ||= ChangeHistory.years
+  end
+
+  def self.extras(year)
+    EXTRAS.fetch(year.to_i, {})
   end
 end

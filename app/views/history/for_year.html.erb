@@ -1,2 +1,5 @@
-
-<%= render(:partial => @history_path) %>
+<% content_for :search_result_summary do %>
+   <%= render partial: 'search/header' %>
+<% end %>
+<%= render partial: 'list',
+           locals: { the_year: @extras[:title] || @year.to_s, the_list: @changes, the_note: @extras[:note] } %>

@@ -20,7 +20,12 @@ class HistoryController < ApplicationController
   before_action :hide_details, :empty_search
 
   def for_year
-    keys = JiraTicket.keys_for_year(history_params[:year].to_i)
+    @year = history_params[:year].to_i
+    return head :not_found if !History.years.include?(@year)
+
+    @changes = History.changes(@year)
+    @extras = History.extras(@year)
+    keys = JiraTicket.keys_for(@changes)
     @ticket_count = keys.size
     if Rails.configuration.try("jira_status_aware")
       JiraTicket.keys = keys
@@ -29,7 +34,6 @@ class HistoryController < ApplicationController
     else
       @tickets = {}
     end
-    @history_path = history_params[:year]
   end
 
   def history_params

@@ -120,10 +120,24 @@ class ChangeHistoryTest < ActiveSupport::TestCase
     end
   end
 
+  test "years lists yearly files and pending-only years once each, newest first" do
+    File.write(File.join(@dir, "changes-2015.yml"), "")
+    File.write(File.join(@dir, "notes.yml"), "")
+    add_pending("NSL-6042", "12-November-2026", "6042")
+    add_pending("NSL-6089", "01-January-2027", "6089")
+
+    assert_equal [ 2027, 2026, 2015 ], ChangeHistory.years(dir: @dir)
+  end
+
   test "the repo's pending changelog files are valid" do
     files = assert_nothing_raised { ChangeHistory.pending_files }
     files.each do |file|
       assert_includes file.text.lines.first, "- :date:", "#{file.path} should start with '- :date:'"
+      # A mistyped year would add a page and a Help menu link for it.
+      file.entries.each do |entry|
+        assert ChangeHistory.entry_year(entry).between?(Date.current.year - 1, Date.current.year + 1),
+               "#{file.path}: #{entry[:date]} should be within a year of today"
+      end
     end
   end
 

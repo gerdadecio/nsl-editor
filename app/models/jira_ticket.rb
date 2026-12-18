@@ -98,7 +98,12 @@ class JiraTicket < ActiveType::Object
   end
 
   def self.keys_for_year(year)
-    yaml_for_year(year)
+    keys_for(yaml_for_year(year))
+  end
+
+  # The Jira keys of a year's change entries, sorted and without duplicates.
+  def self.keys_for(entries)
+    entries
       .collect { |year_entry| "#{year_entry[:jira_project] || "NSL"}-#{year_entry[:jira_id]}" }
       .reject { |item| item.nil? || item.empty? || item.match(/NSL-\z/) }
       .sort
