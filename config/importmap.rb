@@ -20,23 +20,15 @@ pin "run_tree_reports", preload: true
 pin "instance_note_edit", preload: true
 pin "add_new_row", preload: true
 pin "menu_ops", preload: true
-pin "unconfirmed_action_link_click", preload: true
-pin "confirm_delete_link_click", preload: true
 pin "name_rank_id_changed", preload: true
-pin "loader_bulk_show_stats_ops", preload: true
-pin "name_delete_form_submit", preload: true
 pin "click_search_result_checkbox", preload: true
 pin "copy_instance_for_name", preload: true
-pin "cancel_link_click", preload: true
 pin "resource_edit", preload: true
 pin "copy_name_form_enter", preload: true
 pin "create_copy_of_name_click", preload: true
-pin "batch_submit", preload: true
-pin "confirm_name_refresh_children_button_click", preload: true
 pin "refresh_page_link_click", preload: true
 pin "copy_instance_link_clicked", preload: true
 pin "show_record_was_deleted", preload: true
-pin "cancel_new_record", preload: true
 pin "position_on_the_right", preload: true
 pin "set_dependents", preload: true
 pin "change_name_category_on_edit_tab", preload: true
@@ -51,7 +43,6 @@ pin "tree_markdown", to: "tree/markdown.js", preload: true
 pin "load_check_synonymy_report", preload: true
 pin "search_result_focus", preload: true
 pin "query_options", preload: true
-pin "jquery-dateformat.min", preload: true
 pin "new_search", preload: true
 pin "tabs", preload: true
 pin "typeaheads_send", to: "typeaheads/send.js", preload: true
@@ -59,35 +50,67 @@ pin "typeahead_bundle"
 pin "bloodhound", to: "https://cdn.jsdelivr.net/npm/typeahead.js@0.11.1/dist/bloodhound.min.js"
 pin "typeahead", to: "https://cdn.jsdelivr.net/npm/typeahead.js@0.11.1/dist/typeahead.bundle.min.js"
 
-pin "typeaheads_for_author_duplicate_of", to: "typeaheads/for_author/duplicate_of.js"
+# The author form's Duplicate of field uses stimulus-autocomplete - see
+# app/views/shared/_autocomplete_field.html.erb - so
+# typeaheads/for_author/duplicate_of.js has gone, along with the
+# authorsByNameDuplicateOf Bloodhound source it defined.
 
-pin "typeaheads_for_instance_for_name_showing_reference_update",
-    to: "typeaheads/for_instance/for_name_showing_reference_update.js"
+# The synonym edit form's cites reference field uses stimulus-autocomplete -
+# see app/views/shared/_autocomplete_field.html.erb - so
+# typeaheads/for_instance/for_name_showing_reference_update.js has gone.
 # The instance form's Name field (references - new instance tab) uses
 # stimulus-autocomplete - see app/views/shared/_autocomplete_field.html.erb -
-# so typeaheads/for_instance/name.js has gone. The nameByFullName Bloodhound
-# source it also set up is still defined, for its own use, by
-# target_name_for_copy_instances.js below.
-pin "typeaheads_for_instance_target_name_for_copy_instances", to: "typeaheads/for_instance/target_name_for_copy_instances.js"
-pin "typeaheads_for_instance_name_for_unpub_citation", to: "typeaheads/for_instance/name_for_unpub_citation.js"
+# so typeaheads/for_instance/name.js has gone.
+# The copy standalone instances form's Target Name field uses
+# stimulus-autocomplete too - see app/views/names/form/_copy_instances.html.erb -
+# so typeaheads/for_instance/target_name_for_copy_instances.js has gone,
+# along with the nameByFullName Bloodhound source it defined.
+# The unpublished citation forms' Name field uses stimulus-autocomplete -
+# see app/views/shared/_autocomplete_field.html.erb - so
+# typeaheads/for_instance/name_for_unpub_citation.js has gone, along with
+# the nameByFullNameForUnpubCit Bloodhound source it defined.
 # The instance forms' Reference field (names - new instance tab, instance
 # edit tab, change reference widgets) uses stimulus-autocomplete too, so
-# typeaheads/for_instance/reference.js has gone. The referenceByCitation
-# Bloodhound source it also set up is still defined, for its own use, by
-# reference_profile_v2.js below.
-pin "typeaheads_for_instance_reference_profile_v2", to: "typeaheads/for_instance/reference_profile_v2.js"
-pin "typeaheads_for_instance_reference_excluding_current", to: "typeaheads/for_instance/reference_excluding_current.js"
+# typeaheads/for_instance/reference.js has gone. So has
+# typeaheads/for_instance/reference_profile_v2.js, along with the
+# referenceByCitation Bloodhound source it defined: the profile v2
+# reference form is on stimulus-autocomplete as well.
+# The copy to new reference tab's Reference field uses stimulus-autocomplete
+# too, so typeaheads/for_instance/reference_excluding_current.js has gone.
 pin "typeaheads_for_instance_synonymy", to: "typeaheads/for_instance/synonymy.js"
-pin "typeaheads_for_instance_product_item_config", to: "typeaheads/for_instance/name_for_product_item_config.js"
-pin "typeaheads_for_instance_change_name", to: "typeaheads/for_instance/change_name.js"
+# The profile v2 link a published profile item field uses
+# stimulus-autocomplete - see app/views/profile_items/_link_profile_item.html.erb -
+# so typeaheads/for_instance/name_for_product_item_config.js has gone, along
+# with the instanceByProductItemConfig Bloodhound source it defined.
+# The change name form's Name field uses stimulus-autocomplete - see
+# app/views/shared/_autocomplete_field.html.erb - so
+# typeaheads/for_instance/change_name.js has gone. The form's synonym
+# instance field is still on typeahead.js, set up by synonymy.js above.
 
-pin "typeaheads_for_loader_batch_default_reference", to: "typeaheads/for_loader_batch/default_reference.js"
-pin "typeaheads_for_loader_name_parent", to: "typeaheads/for_loader_name/parent.js"
-pin "typeaheads_for_loader_name_match_intended_tree_parent_name", to: "typeaheads/for_loader_name_match/intended_tree_parent_name.js"
+# The loader batch form's Default Reference field uses stimulus-autocomplete -
+# see app/views/shared/_autocomplete_field.html.erb - so
+# typeaheads/for_loader_batch/default_reference.js has gone, along with the
+# loaderBatchDefaultReferenceSuggestions Bloodhound source it defined.
+# The loader name Parent fields (synonym and misapplied forms, and the
+# instance Loader 2 tab's Concept/Parent) use stimulus-autocomplete, so
+# typeaheads/for_loader_name/parent.js has gone, along with the
+# loaderNameParentSuggestions Bloodhound source it defined.
+# The loader name match's Intended Taxonomy Parent field uses
+# stimulus-autocomplete too, so
+# typeaheads/for_loader_name_match/intended_tree_parent_name.js has gone,
+# along with the loaderNameMatchIntendedTreeParentSuggestions Bloodhound
+# source it defined.
 
-pin "typeaheads_for_reference_author", to: "typeaheads/for_reference/author.js"
-pin "typeaheads_for_reference_duplicate", to: "typeaheads/for_reference/duplicate.js"
-pin "typeaheads_for_reference_parent", to: "typeaheads/for_reference/parent.js"
+# The reference form's Author field uses stimulus-autocomplete - see
+# app/views/shared/_autocomplete_field.html.erb - so
+# typeaheads/for_reference/author.js has gone, along with the authorsByName
+# Bloodhound source it defined.
+# The reference form's Duplicate of field uses stimulus-autocomplete too, so
+# typeaheads/for_reference/duplicate.js has gone, along with the
+# referenceByCitationForDuplicate Bloodhound source it defined.
+# The reference form's Parent field uses stimulus-autocomplete too, so
+# typeaheads/for_reference/parent.js has gone, along with the
+# referenceByCitationForParent Bloodhound source it defined.
 
 # All five name-author fields (Author, Base, Ex, Ex Base, Sanctioning) now
 # use stimulus-autocomplete - see app/views/shared/_autocomplete_field.html.erb -
@@ -103,7 +126,10 @@ pin "typeaheads_for_reference_parent", to: "typeaheads/for_reference/parent.js"
 # _parent_2.html.erb), so the Bloodhound sources and set-up functions they
 # used - cultivar_parent.js, cultivar_second_parent.js, hybrid_parent.js and
 # second_parent.js - have gone.
-pin "typeaheads_for_name_workspace_parent_name", to: "typeaheads/for_name/workspace_parent_name.js"
+# The tree workspace Parent fields (place, replace and update parent) use
+# stimulus-autocomplete too, so typeaheads/for_name/workspace_parent_name.js
+# has gone, along with setUpWorkspaceParentName and the
+# workspaceParentNameSuggestions Bloodhound source it defined.
 
 pin "markdown_it_sub_min", to: "https://cdn.jsdelivr.net/npm/markdown-it-sub/dist/markdown-it-sub.min.js"
 pin "markdown_it_sup_min", to: "https://cdn.jsdelivr.net/npm/markdown-it-sup/dist/markdown-it-sup.min.js"

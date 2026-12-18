@@ -5,7 +5,7 @@
               class: "btn btn-warning unconfirmed-action-link pull-right",
               title: "Refresh constructed parts of names descended from #{@name.full_name}.",
               tabindex: increment_tab_index,
-              data: {show_this_id: "confirm-or-cancel-refresh-children-link-container"})
+              data: { controller: "confirm-action", action: "confirm-action#reveal", show_this_id: "confirm-or-cancel-refresh-children-link-container"})
   %>
 
   <div class="width-100-percent"> 
@@ -14,7 +14,14 @@
     <%= link_to "Confirm", 
       refresh_children_name_path(@name.id), 
       id: 'confirm-name-refresh-children-button', 
-      remote: true, data: { turbo: false }, 
+      remote: true,
+      data: { turbo: false,
+              disable: true,
+              controller: "busy-indicator",
+              action: "busy-indicator#start",
+              busy_indicator_disable_value: "confirm-name-refresh-children-button cancel-refresh-children-link name-refresh-tab",
+              busy_indicator_empty_value: "search-result-details-error-message-container",
+              busy_indicator_show_value: "refresh-children-spinner" },
       method: :post,
       tabindex: increment_tab_index,
       class: 'btn btn-warning', 
@@ -26,10 +33,10 @@
                class: "btn btn-default cancel-action-link",
                tabindex: increment_tab_index,
                title: "Cancel the refresh",
-               data: {enable_this_id: 'name-refresh-children-link',
+               data: { controller: "confirm-action", action: "confirm-action#cancel", enable_this_id: 'name-refresh-children-link',
                hide_this_id: 'confirm-or-cancel-refresh-children-link-container'}) %>
 
-    <div id="refresh-children-spinner" class="hidden" </div>
+    <div id="refresh-children-spinner" class="hidden">
     Refreshing...    <i class="fa fa-spinner fa-spin"></i>
     </div>
 

@@ -33,7 +33,7 @@ class ConvertScientificToPhraseNameTest < ActionDispatch::IntegrationTest
     sign_in_as_fake_user(
       username: "fred",
       full_name: "Fred Jones",
-      groups: ["edit"]
+      groups: [ "edit" ]
     ) do
       get name_edit_as_category_path(
         id: @name.id,
@@ -45,7 +45,7 @@ class ConvertScientificToPhraseNameTest < ActionDispatch::IntegrationTest
   end
 
   test "the name under test is a scientific name with a legitimate status" do
-    assert_equal "scientific", @name.name_category.name
+    assert @name.name_category.scientific?
     assert_equal "legitimate", @name.name_status.name
   end
 

@@ -37,7 +37,7 @@ class ApplicationController < ActionController::Base
 
   protected
 
-  attr_reader :current_user, :current_registered_user
+  attr_reader :current_registered_user
 
   def product_tab_service
     @product_tab_service ||= begin
@@ -84,14 +84,30 @@ class ApplicationController < ActionController::Base
     end
   end
 
+  # Actions whose routes carry a :tab segment (e.g. names/:id/tab/:tab).
+  # For these, permission is granted per tab, so the tab name is what we
+  # authorise against.
+  TAB_ACTIONS = %w[show tab edit_as_category].freeze
+
   def authorise
     controller = params[:controller]
-    action = params[:tab].presence || params[:action]
+    action = authorisable_action
     authorize!(controller, action)
   rescue CanCan::AccessDenied
     details = "is unauthorized for: #{controller} #{action}"
     logger.error("User #{@current_user.username} #{details}")
     raise
+  end
+
+  # Only a GET to a tab-displaying action may be authorised by its tab name.
+  # Anywhere else a ?tab= param must not stand in for the real action -
+  # otherwise e.g. DELETE /references/1?tab=tab_show_1 is checked as a tab view.
+  def authorisable_action
+    if request.get? && TAB_ACTIONS.include?(params[:action]) && params[:tab].present?
+      params[:tab]
+    else
+      params[:action]
+    end
   end
 
   def authenticate
@@ -111,8 +127,10 @@ class ApplicationController < ActionController::Base
   end
 
   # Edge case of deep linking to sign_in can happen after a login that failed due to no login group.
+  # Keep only the path and query, never the host: the deep link survives the
+  # sign-in reset_session, so it must not be able to point anywhere else.
   def ask_user_to_sign_in
-    session[:url_after_sign_in] = request.url unless /sign_in/.match?(request.url.to_s)
+    session[:url_after_sign_in] = request.fullpath unless /sign_in/.match?(request.fullpath)
     respond_to do |format|
       format.html { redirect_to(start_sign_in_url, notice: "Please sign in.") }
       format.json { render(partial: "layouts/no_session.js") }
@@ -155,7 +173,7 @@ class ApplicationController < ActionController::Base
 
   def set_working_draft_session
     @working_draft = nil
-    return unless session[:draft].present? && TreeVersion.exists?(session[:draft]["id"])
+    return if session[:draft].blank? || !TreeVersion.exists?(session[:draft]["id"])
 
     version = TreeVersion.find(session[:draft]["id"])
     if version.published
@@ -175,6 +193,7 @@ class ApplicationController < ActionController::Base
     return unless product
 
     current_registered_user.default_product_context_id = product.context_id
+    current_registered_user.updated_by = current_registered_user.user_name
 
     unless current_registered_user.save
       logger.error("Could not save default product context for user #{current_registered_user.user_name}")
@@ -273,8 +292,9 @@ class ApplicationController < ActionController::Base
     if Rails.configuration.try(:multi_product_tabs_enabled)
       role_names = current_registered_user&.role_names || []
       is_reviewer = @current_user.reviewer? || role_names.include?("tree-reviewer")
-      only_tree_reviewer = (role_names - ["tree-reviewer"]).none?
-      return unless is_reviewer && only_tree_reviewer
+      only_tree_reviewer = (role_names - [ "tree-reviewer" ]).none?
+      return unless is_reviewer
+      return unless only_tree_reviewer
     else
       return unless @current_user.reviewer?
     end

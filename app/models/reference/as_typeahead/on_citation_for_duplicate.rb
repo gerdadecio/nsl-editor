@@ -68,12 +68,14 @@ class Reference::AsTypeahead::OnCitationForDuplicate
     end
   end
 
+  # Pad partial dates (YYYY, YYYY-MM) with -99 so, within the same year or
+  # month, they sort after references with a fuller date.
   def base_query(terms, current_id)
     Reference.includes(:ref_type)
       .where.not(reference: { id: current_id })
       .not_duplicate
       .where(bound_terms_array(terms))
-      .order(Arel.sql("iso_publication_date DESC NULLS FIRST"), "citation")
+      .order(Arel.sql("rpad(iso_publication_date, 10, '-99') ASC NULLS LAST"), "citation")
       .limit(SEARCH_LIMIT)
   end
 
@@ -81,7 +83,7 @@ class Reference::AsTypeahead::OnCitationForDuplicate
     if Reference.find(current_id).ref_type.unknown?
       base_query(terms, current_id)
     else
-      base_query(terms, current_id).where(ref_type_id: [Reference.find(current_id).ref_type_id, RefType.unknown.id])
+      base_query(terms, current_id).where(ref_type_id: [ Reference.find(current_id).ref_type_id, RefType.unknown.id ])
     end
   end
 end

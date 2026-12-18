@@ -25,7 +25,7 @@ class NamesController < ApplicationController
   include Name::CopyInstances
 
   # All text/html requests should go to the search page, except for rules.
-  before_action :javascript_only, except: [:rules, :refresh_children]
+  before_action :javascript_only, except: [ :rules, :refresh_children ]
   before_action :find_name,
     only: [
       :show,
@@ -46,6 +46,7 @@ class NamesController < ApplicationController
       :refresh_children,
       :refresh_name_path_field
     ]
+  before_action :find_new_menu_option, only: [ :new_row, :new ]
 
   # GET /names/1
   # GET /names/1.json
@@ -70,6 +71,8 @@ class NamesController < ApplicationController
     @tab = "tab_edit"
     @tab_index = 1
     if params[:new_category].present?
+      return head(:not_found) if !Name::NewMenuOption.category_available?(params[:new_category])
+
       @name.change_category_name_to = params[:new_category]
     else
       throw("No new category param")
@@ -103,7 +106,7 @@ class NamesController < ApplicationController
     @tab_index = (params[:tabIndex] || "40").to_i
     @category = params[:category]
     @category_display = @category.gsub(/[_-]/, " ")
-    @name = new_name_for_category
+    @name = @menu_option.build
     @no_search_result_details = true
     render(:new)
   end
@@ -245,27 +248,12 @@ class NamesController < ApplicationController
     )
   end
 
-  def new_name_for_category
-    case params[:category]
-    when /scientific\z/
-      Name::AsNew.scientific
-    when /scientific.family.or.above/
-      Name::AsNew.scientific_family_or_above
-    when "phrase"
-      Name::AsNew.phrase
-    when /hybrid.formula\z/
-      Name::AsNew.scientific_hybrid
-    when /hybrid.formula.unknown.2nd.parent/
-      Name::AsNew.scientific_hybrid_unknown_2nd_parent
-    when /cultivar.hybrid/
-      Name::AsNew.cultivar_hybrid
-    when /cultivar\z/
-      Name::AsNew.cultivar
-    when /named.hybrid/
-      Name::AsNew.named_hybrid
-    else
-      Name::AsNew.other
-    end
+  # New > Name menu items the dataset doesn't offer (see Name::NewMenuOption)
+  # can't be opened by URL either.
+  def find_new_menu_option
+    slug = action_name == "new" ? params[:category] : params[:type]
+    @menu_option = Name::NewMenuOption.find_available(slug)
+    head :not_found if @menu_option.nil?
   end
 
   def check_children(name_before_change)

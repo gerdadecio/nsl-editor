@@ -7,6 +7,9 @@
   This directive takes no argument.
   <p>
   The <code>show-instances:</code> directive also has abbreviations: <code>s-i:</code>, <code>si:</code>, and <code>i:</code> that all do the same thing.
+  <p>
+  To see only the instance each name has on the accepted tree, with its synonymy, use <code>show-tree-instances:</code> (or <code>sti:</code>) instead.
+  Names that aren't on the accepted tree are listed with no instances, so you may want to add <code>accepted-in-accepted-tree:</code> as well.
 
 <br>
 <br>
@@ -54,6 +57,8 @@
      name-element: (above), but no wildcards are added. *"},
     {field_name: 'verbatim-rank:',
      description: "Searches verbatim rank. Adds wildcards at both ends."},
+    {field_name: 'regex-name:',
+     description: %Q(Case-insensitive regular expression match on the fully qualified name, e.g. "regex-name: ^grevillea .*robusta". No wildcards are added; use ".*" for any characters.  An asterisk on its own means "has any value" (the same as ".").)},
     {field_name: 'name-path:',
      description: "Searches the name path field, which is mostly hidden but used for sorting. You can add your own wildcards."},
       ].each do |val| %>

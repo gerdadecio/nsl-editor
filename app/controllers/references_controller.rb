@@ -17,7 +17,9 @@
 #   limitations under the License.
 #
 class ReferencesController < ApplicationController
-  before_action :find_reference, only: [:edit, :update, :destroy, :show, :tab]
+  include AutocompleteSuggestions
+
+  before_action :find_reference, only: [ :edit, :update, :destroy, :show, :tab ]
 
   # GET /references/1/tab/:tab
   # Sets up RHS details panel on the search results page.
@@ -97,37 +99,35 @@ class ReferencesController < ApplicationController
   end
 
   # Used by the instance forms' Reference field: new instance for a name,
-  # the standalone instance edit form, and the change reference widgets.
+  # the standalone instance edit form, and the change reference widgets;
+  # and by the profile v2 reference form.
   #
   # Two response formats over the one query, as for
   # NamesController#typeahead_on_full_name:
-  #   json - what the field asked for while it was on typeahead.js; still
-  #          asked for by typeaheads/for_instance/reference_profile_v2.js.
+  #   json - what the fields asked for while they were on typeahead.js.
   #   html - the fragment of <li role="option"> elements stimulus-autocomplete
-  #          expects, which the Reference field asks for by extension.
+  #          expects, which the Reference fields ask for by extension.
   def typeahead_on_citation
     suggestions = if params[:term].blank?
       []
     else
       Reference::AsTypeahead::OnCitation.new(params[:term]).results
     end
-    respond_to do |format|
-      format.json { render json: suggestions }
-      format.html do
-        render partial: "shared/autocomplete_suggestions",
-               locals: {suggestions: suggestions, term: params[:term]}
-      end
-    end
+    render_autocomplete_suggestions(suggestions)
   end
 
-  # Columns such as duplicate_of_id use a typeahead search.
-  # ToDo: deprecate and get rid of route
+  # Used by the copy to new reference tab's Reference field, which offers
+  # any reference but the instance's current one (params[:id]).
+  #
+  # Same two formats as typeahead_on_citation: html for the field, now on
+  # stimulus-autocomplete, and json as before.
   def typeahead_on_citation_with_exclusion
-    render(json: []) if params[:term].blank?
-    render(json: Reference::AsTypeahead::OnCitation.new(
-      params[:term],
-      params[:id],
-    ).results)
+    suggestions = if params[:term].blank?
+      []
+    else
+      Reference::AsTypeahead::OnCitation.new(params[:term], params[:id]).results
+    end
+    render_autocomplete_suggestions(suggestions)
   end
 
   # Columns such as parent and duplicate_of_id use a typeahead search.
@@ -140,24 +140,37 @@ class ReferencesController < ApplicationController
     ).results)
   end
 
-  # Columns such as parent and duplicate_of_id use a typeahead search.
+  # Used by the reference form's Parent field, which offers references of a
+  # type allowed to contain the type chosen on the form (params[:ref_type_id]),
+  # leaving out the current reference (params[:id]).
+  #
+  # Same two formats as typeahead_on_citation: html for the field, now on
+  # stimulus-autocomplete, and json as before.
   def typeahead_on_citation_for_parent
-    render(json: []) if params[:term].blank?
-    render(json: Reference::AsTypeahead::OnCitationForParent.new(
-      params[:term],
-      params[:id],
-      params[:ref_type_id],
-    ).results)
+    suggestions = if params[:term].blank?
+      []
+    else
+      Reference::AsTypeahead::OnCitationForParent.new(
+        params[:term],
+        params[:id],
+        params[:ref_type_id],
+      ).results
+    end
+    render_autocomplete_suggestions(suggestions)
   end
 
-  # Columns such as parent and duplicate_of_id use a typeahead search.
+  # Used by the reference form's Duplicate of field, which offers any
+  # reference of the same (or unknown) type but the current one (params[:id]).
+  #
+  # Same two formats as typeahead_on_citation: html for the field, now on
+  # stimulus-autocomplete, and json as before.
   def typeahead_on_citation_for_duplicate
-    render(json: []) if params[:term].blank?
-    typeahead = Reference::AsTypeahead::OnCitationForDuplicate.new(
-      params[:term],
-      params[:id],
-    )
-    render(json: typeahead.results)
+    suggestions = if params[:term].blank?
+      []
+    else
+      Reference::AsTypeahead::OnCitationForDuplicate.new(params[:term], params[:id]).results
+    end
+    render_autocomplete_suggestions(suggestions)
   end
 
   private

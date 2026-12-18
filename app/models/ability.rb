@@ -74,6 +74,7 @@ class Ability
     edit_auth         if user.edit?
     qa_auth           if user.qa?
     admin_auth        if user.admin?
+    password_admin_auth if user.password_admin? && Users::PasswordResetService.enabled?
     treebuilder_auth  if user.treebuilder?
     reviewer_auth     if user.reviewer?
     batch_loader_auth if user.batch_loader?
@@ -81,13 +82,14 @@ class Ability
 
     not_name_index = user.product_from_context.nil? || !user.product_from_context&.is_name_index?
     is_name_index  = user.product_from_context.nil? || user.product_from_context&.is_name_index?
+    manages_profile = user.product_from_context.nil? || user.product_from_context&.manages_profile?
 
     # NOTES: Broader permissions come first
     reviewer_auth(user) if user.with_role?("tree-reviewer")
     draft_editor(user) if user.with_role?("draft-editor") && not_name_index
-    profile_editor(user) if user.with_role?("profile-editor") && not_name_index
-    draft_profile_editor(user) if user.with_role?("draft-profile-editor") && not_name_index
-    profile_reference_auth(user) if user.with_role?("profile-reference") && not_name_index
+    profile_editor(user) if user.with_role?("profile-editor") && manages_profile
+    draft_profile_editor(user) if user.with_role?("draft-profile-editor") && manages_profile
+    profile_reference_auth(user) if user.with_role?("profile-reference") && manages_profile
     tree_builder_auth(user) if user.with_role?("tree-builder")
     tree_publisher_auth(user) if user.with_role?("tree-publisher")
     name_index_editor(user) if user.with_role?("name-index-editor") && is_name_index
@@ -138,14 +140,14 @@ class Ability
 
       context_product.has_the_same_reference?(instance)
     end
-    can([:create, :read], Author)
+    can([ :create, :read ], Author)
     can(:update, Author) do |author|
       !author.referenced_in_any_instance? && author.no_other_authored_names? && author.names.blank?
     end
     can(:manage, Profile::ProfileItem) do |profile_item|
       profile_item.is_draft?
     end
-    can([:read, :create], Profile::ProfileItem)
+    can([ :read, :create ], Profile::ProfileItem)
     can(:manage, Profile::ProfileItemReference) do |profile_item_reference|
       profile_item_reference.profile_item.is_draft?
     end
@@ -191,7 +193,7 @@ class Ability
   end
 
   def profile_reference_auth(user)
-    can([:create, :read], Author)
+    can([ :create, :read ], Author)
     can(:update, Author) do |author|
       !author.referenced_in_any_instance? && author.no_other_authored_names? && author.names.blank?
     end
@@ -283,8 +285,14 @@ class Ability
     can(:manage, Profile::ProfileItemReference)
     can(:manage, Profile::ProfileText)
     can(:manage, Profile::ProfileItemAnnotation)
+    # The instance belongs to the context product if it already has a profile
+    # item for that product, or is placed in the product's tree.
     can(:manage_profile, Instance) do |instance|
-      instance.profile_items.includes([:product]).any? { |item| item.product && user_products.include?(item.product) }
+      context_product = session_user.product_from_context
+      next false if !context_product || !user_products.include?(context_product)
+
+      instance.profile_items.by_product(context_product).exists? ||
+        instance.in_any_local_tree_ids?([ context_product.tree_id ].compact)
     end
     can(:create_adnot, Instance) do |instance|
       instance.in_any_local_tree_ids?(user_product_tree_ids)
@@ -327,9 +335,9 @@ class Ability
   def name_index_editor(user)
     can(:manage,              Author)
     can(:manage,              Name)
-    can([:create, :read, :destroy], Reference)
+    can([ :create, :read, :destroy ], Reference)
     can(:update, Reference)
-    can([:create, :edit, :update, :destroy], Instance)
+    can([ :create, :edit, :update, :destroy ], Instance)
     can("authors",            :all)
     can("comments",           :all)
     can("instances",          :all)
@@ -341,6 +349,7 @@ class Ability
     can("names_deletes",      :all)
     can("instances/soft_deletes", :all)
     can("names/soft_deletes", :all)
+    can("names/name_resources", :all)
     can("references",         :all)
     can("names/typeaheads/for_unpub_cit", :all)
     can("loader/batch/review/mode", "switch_off")
@@ -390,8 +399,6 @@ class Ability
     can("menu",               "admin") # config is the only option
     can("admin",              "index") # allows viewing of the config
     can("product_contexts/set_context", "create")
-    can("names/name_resources", :all)
-    can("names",              "tab_resource")
   end
 
   def basic_auth_2
@@ -433,6 +440,7 @@ class Ability
     can("names_deletes",      :all)
     can("instances/soft_deletes", :all)
     can("names/soft_deletes", :all)
+    can("names/name_resources", :all)
     can("references",         :all)
     can("names/typeaheads/for_unpub_cit", :all)
     can("loader/batch/review/mode", "switch_off")
@@ -494,7 +502,15 @@ class Ability
     can("menu",               "admin")
     can("users",              :all)
     can("user/product_roles", :all)
-    can([:create, :destroy], User::ProductRole)
+    can([ :create, :destroy ], User::ProductRole)
+  end
+
+  # NSL-6047: find a user and reset their AD password, without the rest of
+  # what admin_auth allows. Users::PasswordResetService checks the group again
+  # in AD at the time of the reset.
+  def password_admin_auth
+    can("users", %w[select show tab_details tab_password])
+    can("user/password_resets", "create")
   end
 
   def batch_loader_auth
@@ -638,7 +654,7 @@ class Ability
       admin_manageable_product_role_ids = Product::Role.where(product_id: admin_product_ids).pluck(:id)
 
       cannot("user/product_roles", :all)
-      cannot([:create, :destroy], User::ProductRole)
+      cannot([ :create, :destroy ], User::ProductRole)
 
       can("names/de_duplicates", :all) if session_user.product_from_context&.is_name_index? && admin_product_ids.include?(session_user.product_from_context&.id)
       can("user/product_roles", "index")
@@ -647,7 +663,7 @@ class Ability
       can("user/product_roles", "destroy")
       can("user/product_roles", "update")
       can("user/product_roles", "choose_product_for_role")
-      can([:create, :destroy], User::ProductRole) do |user_product_role|
+      can([ :create, :destroy ], User::ProductRole) do |user_product_role|
         admin_manageable_product_role_ids.include?(user_product_role.product_role_id)
       end
     else

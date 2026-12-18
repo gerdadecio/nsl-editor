@@ -17,7 +17,9 @@
 #   limitations under the License.
 #
 class AuthorsController < ApplicationController
-  before_action :find_author, only: [:show, :destroy, :tab]
+  include AutocompleteSuggestions
+
+  before_action :find_author, only: [ :show, :destroy, :tab ]
 
   # GET /authors/1
   # GET /authors/1/tab/:tab
@@ -101,21 +103,26 @@ class AuthorsController < ApplicationController
     end
   end
 
-  # Columns such as parent and duplicate_of_id use a typeahead search.
+  # Used by the reference form's Author field.
+  #
+  # Same formats as typeahead_on_abbrev: html for the field, now on
+  # stimulus-autocomplete, and json as before, also for any other format.
   def typeahead_on_name
-    if params[:term].blank?
-      render(json: [])
-    else
-      render(json: Author::AsTypeahead.on_name(params[:term]))
-    end
+    authors = []
+    authors = Author::AsTypeahead.on_name(params[:term]) if params[:term].present?
+    render_autocomplete_suggestions(authors, any_format_as_json: true)
   end
 
-  # Columns such as parent and duplicate_of_id use a typeahead search.
+  # Used by the author form's Duplicate of field, which offers any author
+  # but the one being edited (params[:id]).
+  #
+  # Same formats as typeahead_on_abbrev: html for the field, now on
+  # stimulus-autocomplete, and json as before, also for any other format.
   def typeahead_on_name_duplicate_of_current
     authors = []
     typeahead = Author::AsTypeahead
     authors = typeahead.on_name_duplicate_of(params[:term], params[:id]) if params[:term].present?
-    render(json: authors)
+    render_autocomplete_suggestions(authors, any_format_as_json: true)
   end
 
   # Columns such as parent and duplicate_of_id use a typeahead search.
@@ -143,15 +150,7 @@ class AuthorsController < ApplicationController
     authors = []
     typeahead = Author::AsTypeahead
     authors = typeahead.on_abbrev(params[:term]) if params[:term].present?
-    respond_to do |format|
-      format.json { render(json: authors) }
-      format.html do
-        render(
-          partial: "shared/autocomplete_suggestions",
-          locals: { suggestions: authors, term: params[:term] },
-        )
-      end
-    end
+    render_autocomplete_suggestions(authors)
   end
 
   def copy

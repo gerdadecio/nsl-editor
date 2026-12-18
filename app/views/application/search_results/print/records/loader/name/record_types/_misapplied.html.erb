@@ -1,5 +1,5 @@
-<tr id="search-result-<%= search_result.id %>" 
-    class="search-result <%= search_result.record_type %> <%= 'fresh' if search_result.fresh? %>"  
+<tr id="search-result-<%= search_result.id %>"
+    class="search-result <%= search_result.record_type %> <%= 'fresh' if search_result.fresh? %>"
     >
     <td width="40" class="first-indent"></td>
     <td class="text name main-content width-100-percent" colspan="5" >
@@ -19,21 +19,21 @@
 
 <% unless search_result.remark_to_reviewers.blank? %>
   <span class="review loader-name remark-to-reviewers">
-    <%= search_result.remark_to_reviewers.html_safe %>
+    <%= sanitize(search_result.remark_to_reviewers) %>
   </span>
 <% end %>
 
 <% unless search_result.notes.blank? %>
   <% if can?("batches", :index) %>
     <span class="review loader-name compiler-note">
-       <%= search_result.notes.html_safe %>
+       <%= sanitize(search_result.notes) %>
     </span>
   <% end %>
 <% end %>
 
 <% unless search_result.higher_rank_comment.blank? %>
   <span class="review loader-name remark-to-reviewers">
-    <%= search_result.higher_rank_comment.html_safe %>
+    <%= sanitize_stored_html(search_result.higher_rank_comment) %>
   </span>
 <% end %>
 

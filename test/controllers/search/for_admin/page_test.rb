@@ -20,12 +20,11 @@ require "test_helper"
 
 # Single search controller test.
 class SearchControllerForAdminPageTest < ActionDispatch::IntegrationTest
-
   test "admin should get search with correct elements" do
     sign_in_as_fake_user(
       username: "fred",
       full_name: "Fred Jones",
-      groups: ["admin"]
+      groups: [ "admin" ]
     ) do
       get search_path, params: {}
     end
@@ -39,8 +38,9 @@ class SearchControllerForAdminPageTest < ActionDispatch::IntegrationTest
     assert_select "a#user-dropdown-menu-link.dropdown-toggle",
                   true,
                   "Should show User menu link."
-    assert_select "a#admin-dropdown-menu-link.dropdown-toggle",
-                  /Admin/,
-                  "Should show Admin menu link."
+    assert_select "a#admin-dropdown-menu-link", false, "Should not show an Admin menu link."
+    assert_select "li#config-tab a#config-tab-link.main-body-tab-link[data-remote=true]",
+                  "Config",
+                  "Should show the Config tab."
   end
 end

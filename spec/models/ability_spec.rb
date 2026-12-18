@@ -71,22 +71,22 @@ RSpec.describe(Ability, type: :model) do
       expect(subject.can?("product_contexts/set_context", "create")).to(eq(true))
     end
 
-    it "allows accessing names/name_resources" do
-      expect(subject.can?("names/name_resources", :all)).to(eq(true))
+    it "does not allow accessing names/name_resources" do
+      expect(subject.can?("names/name_resources", :all)).to(eq(false))
     end
 
-    it "allows accessing names tab_resource" do
-      expect(subject.can?("names", "tab_resource")).to(eq(true))
+    it "does not allow accessing names tab_resource" do
+      expect(subject.can?("names", "tab_resource")).to(eq(false))
     end
   end
 
   describe "#draft_profile_editor role" do
-    let(:product) { create(:product, is_name_index: false) }
+    let(:product) { create(:product, is_name_index: false, manages_profile: true) }
 
     before do
       allow(session_user).to(receive(:with_role?).with("draft-profile-editor").and_return(true))
       allow(session_user).to(receive(:product_from_context).and_return(product))
-      allow(product).to(receive(:is_name_index?).and_return(false))
+      allow(product).to(receive(:manages_profile?).and_return(true))
     end
 
     it "can manage profile_v2" do
@@ -103,13 +103,23 @@ RSpec.describe(Ability, type: :model) do
       end
     end
 
-    context "when product is a name index" do
+    context "when product does not manage profile" do
       before do
-        allow(product).to(receive(:is_name_index?).and_return(true))
+        allow(product).to(receive(:manages_profile?).and_return(false))
       end
 
       it "cannot manage profile_v2" do
         expect(subject.can?(:manage, :profile_v2)).to(eq(false))
+      end
+    end
+
+    context "when product is a name index that manages profile" do
+      before do
+        allow(product).to(receive(:is_name_index?).and_return(true))
+      end
+
+      it "can manage profile_v2" do
+        expect(subject.can?(:manage, :profile_v2)).to(eq(true))
       end
     end
 
@@ -268,7 +278,7 @@ RSpec.describe(Ability, type: :model) do
         end
 
         it "cannot update references with instances" do
-          allow(reference).to(receive(:instances).and_return([create(:instance)]))
+          allow(reference).to(receive(:instances).and_return([ create(:instance) ]))
           expect(subject.can?(:update, reference)).to(eq(false))
         end
       end
@@ -374,12 +384,12 @@ RSpec.describe(Ability, type: :model) do
   end
 
   describe "#profile_reference role" do
-    let(:product) { create(:product, is_name_index: false) }
+    let(:product) { create(:product, is_name_index: false, manages_profile: true) }
 
     before do
       allow(session_user).to(receive(:with_role?).with("profile-reference").and_return(true))
       allow(session_user).to(receive(:product_from_context).and_return(product))
-      allow(product).to(receive(:is_name_index?).and_return(false))
+      allow(product).to(receive(:manages_profile?).and_return(true))
     end
 
     context "when product_from_context is nil" do
@@ -393,9 +403,9 @@ RSpec.describe(Ability, type: :model) do
       end
     end
 
-    context "when product is a name index" do
+    context "when product does not manage profile" do
       before do
-        allow(product).to(receive(:is_name_index?).and_return(true))
+        allow(product).to(receive(:manages_profile?).and_return(false))
       end
 
       it "cannot create authors" do
@@ -404,6 +414,20 @@ RSpec.describe(Ability, type: :model) do
 
       it "cannot create references" do
         expect(subject.can?(:create, Reference)).to(eq(false))
+      end
+    end
+
+    context "when product is a name index that manages profile" do
+      before do
+        allow(product).to(receive(:is_name_index?).and_return(true))
+      end
+
+      it "can create authors" do
+        expect(subject.can?(:create, Author)).to(eq(true))
+      end
+
+      it "can create references" do
+        expect(subject.can?(:create, Reference)).to(eq(true))
       end
     end
 
@@ -465,7 +489,7 @@ RSpec.describe(Ability, type: :model) do
       context "when reference has instances" do
         it "cannot update references" do
           allow(reference).to(receive(:not_used_by_any_related_table?).and_return(false))
-          allow(reference).to(receive(:instances).and_return([instance]))
+          allow(reference).to(receive(:instances).and_return([ instance ]))
           expect(subject.can?(:update, reference)).to(eq(false))
         end
       end
@@ -482,7 +506,7 @@ RSpec.describe(Ability, type: :model) do
         end
 
         it "cannot update references with instances even if profile item reference exists" do
-          allow(reference).to(receive(:instances).and_return([instance]))
+          allow(reference).to(receive(:instances).and_return([ instance ]))
 
           expect(subject.can?(:update, reference)).to(eq(false))
         end
@@ -499,7 +523,7 @@ RSpec.describe(Ability, type: :model) do
         end
 
         it "cannot update references with instances" do
-          allow(reference).to(receive(:instances).and_return([instance]))
+          allow(reference).to(receive(:instances).and_return([ instance ]))
           expect(subject.can?(:update, reference)).to(eq(false))
         end
       end
@@ -685,7 +709,7 @@ RSpec.describe(Ability, type: :model) do
         before do
           product = create(:product, name: "TEST_PRODUCT")
           products_collection = double("products_collection")
-          allow(products_collection).to(receive(:pluck).with(:name).and_return([product.name]))
+          allow(products_collection).to(receive(:pluck).with(:name).and_return([ product.name ]))
           allow(instance).to(receive_message_chain(:reference, :products).and_return(products_collection))
           allow(session_user).to(receive(:product_from_context).and_return(product))
         end
@@ -697,7 +721,7 @@ RSpec.describe(Ability, type: :model) do
         it "cannot edit the relationship instance if it's cited by an instance with different product" do
           other_product = create(:product, name: "other_product")
           other_products_collection = double("other_products_collection")
-          allow(other_products_collection).to(receive(:pluck).with(:name).and_return([other_product.name]))
+          allow(other_products_collection).to(receive(:pluck).with(:name).and_return([ other_product.name ]))
           allow(instance).to(receive_message_chain(:reference, :products).and_return(other_products_collection))
           expect(subject.can?(:edit, relationship_instance)).to(eq(false))
         end
@@ -707,7 +731,7 @@ RSpec.describe(Ability, type: :model) do
         before do
           product = create(:product, name: "TEST_PRODUCT")
           products_collection = double("products_collection")
-          allow(products_collection).to(receive(:pluck).with(:name).and_return([product.name]))
+          allow(products_collection).to(receive(:pluck).with(:name).and_return([ product.name ]))
           allow(instance).to(receive_message_chain(:reference, :products).and_return(products_collection))
           allow(session_user).to(receive(:product_from_context).and_return(nil))
           allow(session_user).to(receive(:product_from_roles).and_return(product))
@@ -720,7 +744,7 @@ RSpec.describe(Ability, type: :model) do
         it "cannot edit the relationship instance if it's cited by an instance with different product" do
           other_product = create(:product, name: "other_product")
           other_products_collection = double("other_products_collection")
-          allow(other_products_collection).to(receive(:pluck).with(:name).and_return([other_product.name]))
+          allow(other_products_collection).to(receive(:pluck).with(:name).and_return([ other_product.name ]))
           allow(instance).to(receive_message_chain(:reference, :products).and_return(other_products_collection))
           expect(subject.can?(:edit, relationship_instance)).to(eq(false))
         end
@@ -729,7 +753,7 @@ RSpec.describe(Ability, type: :model) do
       it "cannot edit the relationship instance if not cited by a draft instance" do
         product = create(:product, name: "TEST_PRODUCT")
         products_collection = double("products_collection")
-        allow(products_collection).to(receive(:pluck).with(:name).and_return([product.name]))
+        allow(products_collection).to(receive(:pluck).with(:name).and_return([ product.name ]))
         allow(instance).to(receive_message_chain(:reference, :products).and_return(products_collection))
         allow(session_user).to(receive(:product_from_roles).and_return(product))
         allow(instance).to(receive(:draft?).and_return(false))
@@ -744,7 +768,7 @@ RSpec.describe(Ability, type: :model) do
         before do
           product = create(:product, name: "TEST_PRODUCT")
           products_collection = double("products_collection")
-          allow(products_collection).to(receive(:pluck).with(:name).and_return([product.name]))
+          allow(products_collection).to(receive(:pluck).with(:name).and_return([ product.name ]))
           allow(instance).to(receive_message_chain(:reference, :products).and_return(products_collection))
           allow(session_user).to(receive(:product_from_context).and_return(product))
         end
@@ -770,7 +794,7 @@ RSpec.describe(Ability, type: :model) do
         before do
           product = create(:product, name: "TEST_PRODUCT")
           products_collection = double("products_collection")
-          allow(products_collection).to(receive(:pluck).with(:name).and_return([product.name]))
+          allow(products_collection).to(receive(:pluck).with(:name).and_return([ product.name ]))
           allow(instance).to(receive_message_chain(:reference, :products).and_return(products_collection))
           allow(session_user).to(receive(:product_from_context).and_return(nil))
           allow(session_user).to(receive(:product_from_roles).and_return(product))
@@ -798,7 +822,7 @@ RSpec.describe(Ability, type: :model) do
           instance_product = create(:product, name: "INSTANCE_PRODUCT")
           user_product = create(:product, name: "USER_PRODUCT")
           products_collection = double("products_collection")
-          allow(products_collection).to(receive(:pluck).with(:name).and_return([instance_product.name]))
+          allow(products_collection).to(receive(:pluck).with(:name).and_return([ instance_product.name ]))
           allow(instance).to(receive_message_chain(:reference, :products).and_return(products_collection))
           allow(session_user).to(receive(:product_from_context).and_return(nil))
           allow(session_user).to(receive(:product_from_roles).and_return(user_product))
@@ -869,7 +893,7 @@ RSpec.describe(Ability, type: :model) do
 
       before do
         products_collection = double("products_collection")
-        allow(products_collection).to(receive(:pluck).with(:name).and_return([product.name]))
+        allow(products_collection).to(receive(:pluck).with(:name).and_return([ product.name ]))
         allow(instance).to(receive_message_chain(:reference, :products).and_return(products_collection))
         allow(session_user).to(receive(:product_from_context).and_return(product))
       end
@@ -885,7 +909,7 @@ RSpec.describe(Ability, type: :model) do
 
       before do
         products_collection = double("products_collection")
-        allow(products_collection).to(receive(:pluck).with(:name).and_return([other_product.name]))
+        allow(products_collection).to(receive(:pluck).with(:name).and_return([ other_product.name ]))
         allow(instance).to(receive_message_chain(:reference, :products).and_return(products_collection))
       end
 
@@ -899,7 +923,7 @@ RSpec.describe(Ability, type: :model) do
 
       before do
         products_collection = double("products_collection")
-        allow(products_collection).to(receive(:pluck).with(:name).and_return([product.name]))
+        allow(products_collection).to(receive(:pluck).with(:name).and_return([ product.name ]))
         allow(instance).to(receive_message_chain(:reference, :products).and_return(products_collection))
       end
 
@@ -910,12 +934,12 @@ RSpec.describe(Ability, type: :model) do
   end
 
   describe "#profile_editor role" do
-    let(:product) { create(:product, is_name_index: false) }
+    let(:product) { create(:product, is_name_index: false, manages_profile: true) }
 
     before do
       allow(session_user).to(receive(:with_role?).with("profile-editor").and_return(true))
       allow(session_user).to(receive(:product_from_context).and_return(product))
-      allow(product).to(receive(:is_name_index?).and_return(false))
+      allow(product).to(receive(:manages_profile?).and_return(true))
     end
 
     it "can manage profile_v2" do
@@ -932,13 +956,23 @@ RSpec.describe(Ability, type: :model) do
       end
     end
 
-    context "when product is a name index" do
+    context "when product does not manage profile" do
       before do
-        allow(product).to(receive(:is_name_index?).and_return(true))
+        allow(product).to(receive(:manages_profile?).and_return(false))
       end
 
       it "cannot manage profile_v2" do
         expect(subject.can?(:manage, :profile_v2)).to(eq(false))
+      end
+    end
+
+    context "when product is a name index that manages profile" do
+      before do
+        allow(product).to(receive(:is_name_index?).and_return(true))
+      end
+
+      it "can manage profile_v2" do
+        expect(subject.can?(:manage, :profile_v2)).to(eq(true))
       end
     end
 
@@ -1042,7 +1076,7 @@ RSpec.describe(Ability, type: :model) do
 
       context "when instance is in a tree that user has access to" do
         before do
-          allow(instance).to(receive(:in_any_local_tree_ids?).with([tree.id]).and_return(true))
+          allow(instance).to(receive(:in_any_local_tree_ids?).with([ tree.id ]).and_return(true))
         end
 
         it "can create_adnot on the instance" do
@@ -1052,7 +1086,7 @@ RSpec.describe(Ability, type: :model) do
 
       context "when instance is in a tree that user does not have access to" do
         before do
-          allow(instance).to(receive(:in_any_local_tree_ids?).with([tree.id]).and_return(false))
+          allow(instance).to(receive(:in_any_local_tree_ids?).with([ tree.id ]).and_return(false))
         end
 
         it "cannot create_adnot on the instance" do
@@ -1062,7 +1096,7 @@ RSpec.describe(Ability, type: :model) do
 
       context "when instance is not in any local trees" do
         before do
-          allow(instance).to(receive(:in_any_local_tree_ids?).with([tree.id]).and_return(false))
+          allow(instance).to(receive(:in_any_local_tree_ids?).with([ tree.id ]).and_return(false))
         end
 
         it "cannot create_adnot on the instance" do
@@ -1086,29 +1120,83 @@ RSpec.describe(Ability, type: :model) do
       end
     end
 
-    it "can manage_profile on instance if not draft and has profile items for product" do
-      # Create a user that matches the session_user's username for the user lookup to work
-      user = create(:user, id: 1, user_name: session_user.username)
-      product_role = create(:product_role, product: product)
+    describe ":manage_profile permission" do
+      let(:tree) { create(:tree) }
+      let(:product) { create(:product, is_name_index: false, manages_profile: true, tree: tree) }
+      let(:user) { create(:user, id: 1, user_name: session_user.username) }
+      let(:instance) { create(:instance, draft: false) }
 
-      create(:user_product_role, user: user, product_role: product_role)
+      before do
+        product_role = create(:product_role, product: product)
+        create(:user_product_role, user: user, product_role: product_role)
+        allow(instance).to(receive(:in_any_local_tree_ids?).and_return(false))
+      end
 
-      product_item_config = create(:product_item_config, product: product)
-      instance = create(:instance, draft: false)
+      def add_profile_item(instance, for_product)
+        product_item_config = create(:product_item_config, product: for_product)
+        create(:profile_item, instance: instance, product_item_config: product_item_config, is_draft: false)
+      end
 
-      create(:profile_item, instance: instance, product_item_config: product_item_config, is_draft: false)
+      it "can manage_profile when the instance has a profile item for the context product" do
+        add_profile_item(instance, product)
+        expect(subject.can?(:manage_profile, instance)).to(eq(true))
+      end
 
-      expect(subject.can?(:manage_profile, instance)).to(eq(true))
-    end
+      it "can manage_profile when the instance has no profile items but is in the context product's tree" do
+        allow(instance).to(receive(:in_any_local_tree_ids?).with([ tree.id ]).and_return(true))
+        expect(subject.can?(:manage_profile, instance)).to(eq(true))
+      end
 
-    it "cannot manage_profile on draft Instance" do
-      instance = double(draft?: true)
-      expect(subject.can?(:manage_profile, instance)).to(eq(false))
-    end
+      it "can manage_profile when the instance is profiled by another product but is in the context product's tree" do
+        add_profile_item(instance, create(:product))
+        allow(instance).to(receive(:in_any_local_tree_ids?).with([ tree.id ]).and_return(true))
+        expect(subject.can?(:manage_profile, instance)).to(eq(true))
+      end
 
-    it "cannot :manage_profile on Instance with no profile items for product" do
-      instance = double(draft?: false, profile_items: double("profile_items", by_product: []))
-      expect(subject.can?(:manage_profile, instance)).to(eq(false))
+      it "cannot manage_profile when the instance has no profile items and is not in the context product's tree" do
+        expect(subject.can?(:manage_profile, instance)).to(eq(false))
+      end
+
+      it "cannot manage_profile when the instance's profile items all belong to other products" do
+        add_profile_item(instance, create(:product))
+        expect(subject.can?(:manage_profile, instance)).to(eq(false))
+      end
+
+      it "cannot manage_profile when the context product has no tree and the instance has no profile items" do
+        product.update!(tree: nil)
+        expect(instance).to(receive(:in_any_local_tree_ids?).with([]).and_call_original)
+        expect(subject.can?(:manage_profile, instance)).to(eq(false))
+      end
+
+      it "can manage_profile on a draft instance profiled for the context product" do
+        instance.update!(draft: true)
+        add_profile_item(instance, product)
+        expect(subject.can?(:manage_profile, instance)).to(eq(true))
+      end
+
+      it "can manage_profile on a draft instance in the context product's tree" do
+        instance.update!(draft: true)
+        allow(instance).to(receive(:in_any_local_tree_ids?).with([ tree.id ]).and_return(true))
+        expect(subject.can?(:manage_profile, instance)).to(eq(true))
+      end
+
+      it "cannot manage_profile on a draft instance with no profile items that is not in the context product's tree" do
+        instance.update!(draft: true)
+        expect(subject.can?(:manage_profile, instance)).to(eq(false))
+      end
+
+      it "cannot manage_profile when no product context is selected" do
+        add_profile_item(instance, product)
+        allow(session_user).to(receive(:product_from_context).and_return(nil))
+        expect(subject.can?(:manage_profile, instance)).to(eq(false))
+      end
+
+      it "cannot manage_profile when the user has no role on the context product" do
+        other_context = create(:product, manages_profile: true)
+        add_profile_item(instance, other_context)
+        allow(session_user).to(receive(:product_from_context).and_return(other_context))
+        expect(subject.can?(:manage_profile, instance)).to(eq(false))
+      end
     end
   end
 
@@ -1128,6 +1216,14 @@ RSpec.describe(Ability, type: :model) do
 
       it "allows create Instance" do
         expect(subject.can?(:create, Instance)).to(eq(true))
+      end
+
+      it "allows all actions on names/name_resources" do
+        expect(subject.can?("names/name_resources", :all)).to(eq(true))
+      end
+
+      it "allows accessing names tab_resource" do
+        expect(subject.can?("names", "tab_resource")).to(eq(true))
       end
     end
 
@@ -1228,6 +1324,10 @@ RSpec.describe(Ability, type: :model) do
         expect(subject.can?(:edit, Instance)).to(eq(true))
         expect(subject.can?(:update, Instance)).to(eq(true))
         expect(subject.can?(:destroy, Instance)).to(eq(true))
+      end
+
+      it "allows all actions on names/name_resources" do
+        expect(subject.can?("names/name_resources", :all)).to(eq(true))
       end
     end
 
@@ -1956,7 +2056,7 @@ RSpec.describe(Ability, type: :model) do
 
     # The subset an 'edit' group user holds - proving the rule withdraws a
     # permission the user really had, rather than one they never had.
-    [:modify, :edit, :update, :destroy].each do |action|
+    [ :modify, :edit, :update, :destroy ].each do |action|
       it "allows '#{action}' on an instance that has not been soft deleted" do
         expect(subject.can?(action, live_instance)).to(eq(true))
       end

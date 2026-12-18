@@ -1,3 +1,403 @@
+- :date: 18-December-2026
+  :jira_id: '6091'
+  :description: |-
+    Batch loader: Bulk jobs started from a family search no longer fail on in-batch notes
+- :date: 17-December-2026
+  :jira_id: '6078'
+  :description: |-
+    New Name menu: Match name categories on their code (rdf_id), so datasets can give categories display names such as "Scientific name"
+- :date: 16-December-2026
+  :jira_id: '6078'
+  :description: |-
+    New Name menu: Dynamically display the New Name menu items based on the categories enabled for the dataset
+- :date: 14-December-2026
+  :jira_id: '6019'
+  :description: |-
+    Name ranks: Cultivar and cultivar hybrid names now choose from the cultivar ranks only, and other names are no longer offered those ranks
+- :date: 08-December-2026
+  :jira_id: ''
+  :description: |-
+    Dependabot: Update webmock (test gem) from 3.41.0 to 3.42.0
+- :date: 03-December-2026
+  :jira_id: '6072'
+  :description: |-
+    Loader: Soft-deleted names are no longer offered as matches, and soft-deleted instances are no longer offered for misapplications, as an existing instance to use, or for copy-and-append (copy-and-append also no longer copies soft-deleted synonyms)
+- :date: 03-December-2026
+  :jira_id: '6071'
+  :description: |-
+    jQuery removal: Move the "Deleting...", "Refreshing...", "Querying stats..." and "Working...." indicators off jQuery. The spinner now stops if the request fails, the refresh descendent names Confirm button can't be clicked twice, and the Batch tab's Create Preferred Matches and Create Draft Instances buttons now show "Working...." while they run
+- :date: 02-December-2026
+  :jira_id: '6074'
+  :description: |-
+    GUI: Creating a new record now switches back to the Results tab
+- :date: 02-December-2026
+  :jira_id: '4396'
+  :description: |-
+    GUI: The configuration is now on a Config tab next to Results and Query Help, replacing the Admin menu, so opening it no longer replaces the search results
+- :date: 01-December-2026
+  :jira_id: '6073'
+  :description: |-
+    GUI: Fix the Query Help tab being blank after opening Admin > Configuration
+- :date: 30-November-2026
+  :jira_id: '6069'
+  :description: |-
+    jQuery removal: Move the Delete..., Confirm and Cancel buttons (and the Cancel button on new record forms) off jQuery, and remove unused JavaScript files. The buttons work as before
+- :date: 26-November-2026
+  :jira_id: '6063'
+  :description: |-
+    jQuery removal: Remove unused jQuery code and the jQuery date format plugin, and move the hybrid name Copy tab off jQuery. Draft taxonomy dates still show as e.g. "3 weeks ago"
+- :date: 26-November-2026
+  :jira_id: '6065'
+  :description: |-
+    Name search: Fix bug where a name in the search results wasn't updated after an edit, refresh or name tag change if the search showed instances, e.g. with <code>show-instances:</code>
+- :date: 23-November-2026
+  :jira_id: '6060'
+  :description: |-
+    Security: Changing your password is now limited to 5 attempts in 15 minutes, so the current password can't be guessed repeatedly and your account isn't locked out by wrong guesses
+- :date: 20-November-2026
+  :jira_id: '6059'
+  :description: |-
+    Security: Signing in with an account that can't use the Editor now shows the same message as a wrong password, so the sign-in page no longer reveals whether a password is correct
+- :date: 20-November-2026
+  :jira_id: '6058'
+  :description: |-
+    Security: Changing your password now always checks your current password, even when the directory server has an error. If the check can't be done, you're asked to try again later
+- :date: 19-November-2026
+  :jira_id: '6055'
+  :description: |-
+    Profile: Profile item types now show for any product that manages profiles, not just FOA
+- :date: 18-November-2026
+  :jira_id: '6053'
+  :description: |-
+    Security: Match usernames exactly when signing in, so wildcards such as * no longer match other accounts
+- :date: 18-November-2026
+  :jira_id: '6055'
+  :description: |-
+    Profile: The Profile tab now depends on the selected product context. Profile editors can manage an instance's profile if it has profile items for that product, or is placed in that product's tree
+- :date: 18-November-2026
+  :jira_id: '6055'
+  :description: |-
+    Profile: Profile editors can now add a profile to an instance that has no profile items yet
+- :date: 18-November-2026
+  :jira_id: '6055'
+  :description: |-
+    Profile: Profile editor, draft profile editor and profile reference permissions now depend on whether the product in context manages profile data, instead of whether it is a name index
+- :date: 13-November-2026
+  :jira_id: '6052'
+  :description: |-
+    Security: Limit sign-in attempts per username and overall, as well as per IP address
+- :date: 13-November-2026
+  :jira_id: '6048'
+  :description: |-
+    Name search: New <code>show-tree-instances:</code> (<code>sti:</code>) directive shows only each name's accepted tree instance, with its synonymy
+- :date: 13-November-2026
+  :jira_id: '6050'
+  :description: |-
+    Name Resource tab: only editors can see the Resource tab and add, change or delete name resources; users with only the login group now see just the Details tab
+- :date: 12-November-2026
+  :jira_id: '6047'
+  :description: |-
+    Users: Password administrators can reset another NSL user's password from the new Password tab on their user record
+- :date: 11-November-2026
+  :jira_id: '6046'
+  :description: |-
+    History: Version number and change history now update automatically after each change is merged
+- :date: 11-November-2026
+  :jira_id: '5567'
+  :description: |-
+    Loader tabs: warn but allow adding a name already in a batch, to the same batch or another, after ticking "Add anyway"
+- :date: 09-November-2026
+  :jira_id: '6041'
+  :description: |-
+    Security: Upgrade Ruby to 3.4.12
+- :date: 09-November-2026
+  :jira_id: '6039'
+  :description: |-
+    Loader Name Details tab: order preferred matches by primary reference date, earliest and most specific first
+- :date: 06-November-2026
+  :jira_id: '6040'
+  :description: |-
+    Security: Upgrade Rails to 8.1.4.1, with Nokogiri and Loofah updates
+- :date: 06-November-2026
+  :jira_id: '6034'
+  :description: |-
+    Typeahead upgrade: Upgrade the loader name match Intended Taxonomy Parent field to use stimulus autocomplete
+- :date: 05-November-2026
+  :jira_id: '6033'
+  :description: |-
+    Typeahead upgrade: Upgrade the loader name Parent field (synonym and misapplied forms, and the instance Loader 2 tab's Concept/Parent) to use stimulus autocomplete
+- :date: 04-November-2026
+  :jira_id: '6032'
+  :description: |-
+    Typeahead upgrade: Upgrade the loader batch Default Reference field to use stimulus autocomplete
+- :date: 03-November-2026
+  :jira_id: '6031'
+  :description: |-
+    Typeahead upgrade: Upgrade the tree workspace Parent field (place, replace and update parent) to use stimulus autocomplete
+- :date: 03-November-2026
+  :jira_id: '6005'
+  :description: |-
+    Authors: Fix search directive links on the Author Details and Edit tabs, so they find every name counted, including common and cultivar names
+- :date: 03-November-2026
+  :jira_id: '6035'
+  :description: |-
+    Security: Escape reference citations in Loader Name misapplied entries
+- :date: 03-November-2026
+  :jira_id: '6030'
+  :description: |-
+    Load Name print output should use simple_name to be consistent with web output
+- :date: 03-November-2026
+  :jira_id: '6025'
+  :description: |-
+    Typeahead upgrade: Upgrade the reference form's Parent (contained in) field to use stimulus autocomplete
+- :date: 02-November-2026
+  :jira_id: '6024'
+  :description: |-
+    Typeahead upgrade: Upgrade the reference form's Duplicate of field to use stimulus autocomplete
+- :date: 02-November-2026
+  :jira_id: '6023'
+  :description: |-
+    Typeahead upgrade: Upgrade the reference form's Author field to use stimulus autocomplete
+- :date: 02-November-2026
+  :jira_id: '6026'
+  :description: |-
+    Change-History - show correct ticket count and show no retrieval time when Jira statuses are not retrieved i.e. in production
+- :date: 30-October-2026
+  :jira_id: '6013'
+  :description: |-
+    Typeahead upgrade: Upgrade the author form's Duplicate of field to use stimulus autocomplete
+- :date: 30-October-2026
+  :jira_id: '6012'
+  :description: |-
+    Typeahead upgrade: Upgrade the target name for copying instances to use stimulus autocomplete
+- :date: 30-October-2026
+  :jira_id: '6002'
+  :description: |-
+    Edit Profile: Remove phantom distribution update error on excluded taxa
+- :date: 30-October-2026
+  :jira_id: '6016'
+  :description: |-
+    Users: Add an explanation to the New User form that adding a user does not let them log in to the Editor
+- :date: 30-October-2026
+  :jira_id: '6020'
+  :description: |-
+    Code cleanup: Remove deprecated and uncalled methods - no expected change to behaviour
+- :date: 30-October-2026
+  :jira_id: '6011'
+  :description: |-
+    Typeahead upgrade: Upgrade the name for product item config typeahead to use stimulus autocomplete
+- :date: 29-October-2026
+  :jira_id: '5908'
+  :description: |-
+    Users: Record who made the change in updated_by when a user's default product changes after adding or removing a product role
+- :date: 29-October-2026
+  :jira_id: '6003'
+  :description: |-
+    Ranks: Also accept Divisio as well as Division
+- :date: 29-October-2026
+  :jira_id: '6003'
+  :description: |-
+    Ranks: Accept both the Latin and the English rank names (e.g. Familia or Family) wherever the Editor depends on a particular rank
+- :date: 29-October-2026
+  :jira_id: '6017'
+  :description: |-
+    Change Password: Fix bug where generic users could open the change password form directly by URL
+- :date: 28-October-2026
+  :jira_id: ''
+  :description: |-
+    Fixup the github ci workflow to use the latest ubuntu version
+- :date: 28-October-2026
+  :jira_id: '5962'
+  :description: |-
+    Typeahead upgrade: Upgrade the instance unpublished citation name typeahead to use stimulus autocomplete
+- :date: 27-October-2026
+  :jira_id: '5968'
+  :description: |-
+    Implement outbound service calls timeout handling and crash fixes
+- :date: 27-October-2026
+  :jira_id: '5967'
+  :description: |-
+    Security: Implement reset_session while preserving deep links on successful sign-in and add a rate limit
+- :date: 26-October-2026
+  :jira_id: '5995'
+  :description: |-
+    Soft-delete: Save the user's name in the deleted_by field when soft-deleting an instance or name and use it in the audit display
+- :date: 23-October-2026
+  :jira_id: '6006'
+  :description: |-
+    Search: Some follow up fixes to regex searches and their help text
+- :date: 23-October-2026
+  :jira_id: '6004'
+  :description: |-
+    Search: Handle Postgres Regex errors more helpfully
+- :date: 22-October-2026
+  :jira_id: '6000'
+  :description: |-
+    Search: Stop Query Help and Examples tabs being unexpectedly blank
+- :date: 22-October-2026
+  :jira_id: '6001'
+  :description: |-
+    Reference-plus-Instances search: Show at most 1000 instances per reference by default, add instance-limit: directive, and count instance rows separately
+- :date: 20-October-2026
+  :jira_id: '5996'
+  :description: |-
+    Remove references to Batch Review boolean column Allow Voting because it is not used in the Interface
+- :date: 20-October-2026
+  :jira_id: '5789'
+  :description: |-
+    Reference typeahead: sort year-only and month-only publication dates after fuller dates in the same year or month
+- :date: 20-October-2026
+  :jira_id: '5801'
+  :description: |-
+    Loader: Remove Review Name from message listing overlapping Review Periods
+- :date: 19-October-2026
+  :jira_id: '5988'
+  :description: |-
+    Synonymy: Make order of fields the same for synonym create and edit
+- :date: 16-October-2026
+  :jira_id: '5966'
+  :description: |-
+    Security: Configure the csp_report_only option for the Rails app to ensure all CSP violations are logged but not blocked, as suggested by Claude
+- :date: 15-October-2026
+  :jira_id: '5966'
+  :description: |-
+    Security: Configure the force_ssl option for the Rails app to ensure all requests are redirected to HTTPS as suggested by Claude
+- :date: 14-October-2026
+  :jira_id: '5789'
+  :description: |-
+    Reference typeahead: apply ascending chronological order using <code>iso_publication_date</code>
+- :date: 14-October-2026
+  :jira_id: '5989'
+  :description: |-
+    Housekeeping: Fix typos in release notes
+- :date: 14-October-2026
+  :jira_id: '5982'
+  :description: |-
+    Bootstrap upgrade: Fixup the "of" text alignment in unpub tab
+- :date: 14-October-2026
+  :jira_id: '5982'
+  :description: |-
+    Bootstrap upgrade: UI cleanups for the dropdown and button/text alignments
+- :date: 13-October-2026
+  :jira_id: '5981'
+  :description: |-
+    Show saving/creating note button label when the form is submitting
+- :date: 13-October-2026
+  :jira_id: '5945'
+  :description: |-
+    Soft-delete: Add backend validation when associating instance notes to soft-deleted instances
+- :date: 13-October-2026
+  :jira_id: '5981'
+  :description: |-
+    Fixup the save/create note button label briefly showing update instance upon button press
+- :date: 13-October-2026
+  :jira_id: '5202'
+  :description: |-
+    Synonymy Typeahead: Improve number matching
+- :date: 13-October-2026
+  :jira_id: '5984'
+  :description: |-
+    Housekeeping: Convert local claude slash commands into skills and push them to the repo.
+- :date: 12-October-2026
+  :jira_id: '5987'
+  :description: |-
+    Security: Secure and standardise API calls to Services
+- :date: 12-October-2026
+  :jira_id: '5986'
+  :description: |-
+    Housekeeping: Remove some old files we don't use anymore
+- :date: 12-October-2026
+  :jira_id: '5985'
+  :description: |-
+    Dependabot: Update json gem to < 3 to avoid breaking changes in json 3.x
+- :date: 12-October-2026
+  :jira_id: '5965'
+  :description: |-
+    Fixup the security issue around html sanitisation found by Claude
+- :date: 12-October-2026
+  :jira_id: '5980'
+  :description: |-
+    Sanitize raw html in RHS detail displays
+- :date: 09-October-2026
+  :jira_id: '5979'
+  :description: |-
+    Batch Loader: Low priority security cleanup
+- :date: 09-October-2026
+  :jira_id: '5978'
+  :description: |-
+    Code Tidy: Use safer JSON parsing, remove unreachable code, and enable lint checks for these bug classes
+- :date: 09-October-2026
+  :jira_id: '5977'
+  :description: |-
+    Reference Edit: Make the suggested reference type consistent for references with children; remove unused code
+- :date: 09-October-2026
+  :jira_id: '5976'
+  :description: |-
+    Tidy up duplicate code - should not affect behaviour
+- :date: 09-October-2026
+  :jira_id: '5975'
+  :description: |-
+    Loader Name Review: Remove redundant code and clean up "fresh" in loader name review comment code
+- :date: 08-October-2026
+  :jira_id: '5974'
+  :description: |-
+    Security: Sanitize Batch Loader Review Comment HTML
+- :date: 08-October-2026
+  :jira_id: '5973'
+  :description: |-
+    Security: Add a suggested SSL config setting
+- :date: 07-October-2026
+  :jira_id: '5972'
+  :description: |-
+    Loader Batch: Fix bug in Batch Loader bulk vote check that the record is for a family
+- :date: 07-October-2026
+  :jira_id: '5961'
+  :description: |-
+    Typeahead upgrade: Upgrade the instance change name typeahead to use stimulus autocomplete
+- :date: 07-October-2026
+  :jira_id: '5971'
+  :description: |-
+    Loader Batch: Fix bug in the detailed logic for moving loader names to a different batch
+- :date: 07-October-2026
+  :jira_id: '5970'
+  :description: |-
+    Name Delete: Fix bug in Family member checking that could incorrectly offer a delete option
+- :date: 07-October-2026
+  :jira_id: '5969'
+  :description: |-
+    Batch Loader Review Voting Security: Add validation checks to secure reviewer voting
+- :date: 07-October-2026
+  :jira_id: '5964'
+  :description: |-
+    Security: Fix a markdown injection vulnerability reported by claude
+- :date: 07-October-2026
+  :jira_id: '5959'
+  :description: |-
+    Typeahead upgrade: Upgrade the instance synonymy name typeahead to use stimulus autocomplete
+- :date: 06-October-2026
+  :jira_id: '5963'
+  :description: |-
+    Security: Fix an authorisation bug Claude found
+- :date: 06-October-2026
+  :jira_id: '5953'
+  :description: |-
+    Typeahead upgrade: Upgrade the instance reference typeahead in the profile v2 reference form to use stimulus autocomplete
+- :date: 02-October-2026
+  :jira_id: '5958'
+  :description: |-
+    Final set of rubocops for Rails Omakase config - BAU workflow testing please
+- :date: 02-October-2026
+  :jira_id: '5952'
+  :description: |-
+    Typeahead upgrade: Upgrade the instance reference typeahead in the copy to new reference tab (which excludes the current reference) to use stimulus autocomplete
+- :date: 02-October-2026
+  :jira_id: '5957'
+  :description: |-
+    Code Linting: More Rubocop fixes - including to some app files - BAU workflow testing only
+- :date: 02-October-2026
+  :jira_id: '5956'
+  :description: |-
+    Code Linting: More Rubocop changes to test files only - BAU workflow testing only
 - :date: 01-October-2026
   :jira_id: '5955'
   :description: |-
@@ -54,6 +454,9 @@
   :jira_id: '5934'
   :description: |-
     Audit display update in Author details tab to use Bulk Changed instead of Record changed by and use the new helper method
+- :date: 26-November-2026
+  :release: true
+  :release_version: 5.1.6.16
 - :date: 22-September-2026
   :jira_id: '5933'
   :description: |-
@@ -170,6 +573,9 @@
   :jira_id: '5905'
   :description: |-
     Soft delete: Don't offer the edit and other tabs for a soft-deleted instance except for the Details tab
+- :date: 21-October-2026
+  :release: true
+  :release_version: 5.1.5.33
 - :date: 21-August-2026
   :jira_id: '3732'
   :description: |-
@@ -305,7 +711,7 @@
 - :date: 04-August-2026
   :jira_id: '4317'
   :description: |-
-    Instance search : Add directives <code>is-not-novely:</code>, <code>is-relationship:</code>, <code>is-not-relationship:</code>
+    Instance search : Add directives <code>is-not-novelty:</code>, <code>is-relationship:</code>, <code>is-not-relationship:</code>
 - :date: 04-August-2026
   :jira_id: '5789'
   :description: |-
@@ -313,7 +719,7 @@
 - :date: 04-August-2026
   :jira_id: '5862'
   :description: |-
-    Fixup the loader refgerence tab table outline
+    Fixup the loader reference tab table outline
 - :date: 04-August-2026
   :jira_id: '5859'
   :description: |-
@@ -664,7 +1070,7 @@
 - :date: 19-June-2026
   :jira_id: '5776'
   :description: |-
-    More css fixes in top meanu and search form for bs5
+    More css fixes in top menu and search form for bs5
 - :date: 19-June-2026
   :jira_id: '5372'
   :description: |-
@@ -828,7 +1234,7 @@
   :jira_id: '237'
   :jira_project: FLOR
   :description: |-
-    Fixup the remove from tree button that seem to hang forever
+    Fixup the remove from tree button that seems to hang forever
 - :date: 18-May-2026
   :jira_id: '223'
   :jira_project: FLOR
@@ -928,7 +1334,7 @@
   :jira_id: '200'
   :jira_project: FLOR
   :description: |-
-    Fixup the issue whenn publish PI is incorrectly setting the end_date of related profile items
+    Fixup the issue when publish PI is incorrectly setting the end_date of related profile items
 - :date: 09-Apr-2026
   :jira_id: '200'
   :jira_project: FLOR

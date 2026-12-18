@@ -19,6 +19,7 @@
 # Loader Batch entity
 class Loader::Batch < ApplicationRecord
   include SortKey
+  include DefaultReferenceResolvable
 
   strip_attributes
   self.table_name = "loader_batch"
@@ -28,16 +29,14 @@ class Loader::Batch < ApplicationRecord
   has_many :batch_reviews, class_name: "Loader::Batch::Review", foreign_key: "loader_batch_id"
   alias_method :reviews, :batch_reviews
   belongs_to :default_reference, class_name: "Reference", foreign_key: "default_reference_id", optional: true
-  alias_method :reviews, :batch_reviews
 
   validates :name, uniqueness: { case_sensitive: false }, presence: true
 
   attr_accessor :give_me_focus, :message
 
   def self.create(params, username)
-    params[:default_reference_id] = nil if params[:default_reference_typeahead].blank?
-    params.reject! { |name, _value| name == "default_reference_typeahead" }
-    loader_batch = Loader::Batch.new(params)
+    loader_batch = Loader::Batch.new(params.except(*DEFAULT_REFERENCE_PARAMS))
+    loader_batch.resolve_default_reference(params)
     raise loader_batch.errors.full_messages.first.to_s unless loader_batch.save_with_username(username)
 
     loader_batch
@@ -75,17 +74,17 @@ class Loader::Batch < ApplicationRecord
   end
 
   def self.user_reviewable(user_name)
-    Loader::Batch.joins(batch_reviews: [{ batch_reviewers: [:user] }]).where(user: { user_name: user_name }).order("user_name")
+    Loader::Batch.joins(batch_reviews: [ { batch_reviewers: [ :user ] } ]).where(user: { user_name: user_name }).order("user_name")
   end
 
   def self.id_of(canonical_query_target)
     Loader::Batch.where("lower(name) = ?", canonical_query_target).first.id
   end
 
+  # The Default Reference field is resolved by DefaultReferenceResolvable.
   def update_if_changed(params, username)
-    params[:default_reference_id] = nil if params[:default_reference_typeahead].blank?
-    params.reject! { |name, _value| name == "default_reference_typeahead" }
-    assign_attributes(params)
+    assign_attributes(params.except(*DEFAULT_REFERENCE_PARAMS))
+    resolve_default_reference(params)
     if changed?
       self.updated_by = username
       save!

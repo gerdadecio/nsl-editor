@@ -33,9 +33,7 @@ module Tree::Element::Profile
   def update_comment(comment_param, username)
     return apply_blank_comment(username) if comment_param.blank?
 
-    return apply_non_blank_comment(comment_param, username)
-
-    [message, refresh || false]
+    apply_non_blank_comment(comment_param, username)
   end
 
   def apply_blank_comment(username)
@@ -49,7 +47,7 @@ module Tree::Element::Profile
       message = "Comment removed"
       refresh = true
     end
-    [message, refresh]
+    [ message, refresh ]
   end
 
   def apply_non_blank_comment(comment_param, username)
@@ -64,7 +62,7 @@ module Tree::Element::Profile
       message = "No change to comment"
       refresh = false
     end
-    [message, refresh]
+    [ message, refresh ]
   end
 
   def add_comment(comment_param, username)
@@ -75,20 +73,24 @@ module Tree::Element::Profile
     end
     message = "Comment added"
     refresh = true
-    [message, refresh || false]
+    [ message, refresh || false ]
   end
 
   def update_distribution(dist_param, username)
     message = ""
     refresh = false
     if excluded?
+      # The form disables the distribution field for excluded taxa, so no
+      # value arrives - only raise if one actually does (NSL-6002).
+      return [ "No distribution change", false ] if dist_param.blank?
+
       message = "Error: We don't allow changes to distribution for excluded taxa"
       raise message
     else
       message, refresh =
         transaction_for_update_accepted_distribution(dist_param, username)
     end
-    [message, refresh]
+    [ message, refresh ]
   end
 
   def transaction_for_update_accepted_distribution(dist_param, username)
@@ -101,7 +103,7 @@ module Tree::Element::Profile
       Rails.logger.error(e.to_s)
       raise
     end
-    [message, refresh]
+    [ message, refresh ]
   end
 
   def update_accepted_distribution(dist_param, username)

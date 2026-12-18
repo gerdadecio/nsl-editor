@@ -18,23 +18,36 @@
   <% end %>
 
   <input type="hidden" name="random_id" value="<%= params[:random_id] %>"/>
-  <%= f.hidden_field :target_name_id %>
+  <%# Target Name: on stimulus-autocomplete, as in the references - new
+      instance tab's Name field, instead of the typeahead.js widget set up
+      by setUpInstancesTargetName (now gone). Same endpoint as before,
+      asked for html by extension.
 
-  <div class="form-group">
-    <label for="name">Target Name<span class="red">*</span></label>
-    <div class="typeahead-container">
-      <section class='block width-100-percent'>
-        <input id="instance-target-name-typeahead"
-               class="typeahead form-control width-100-percent give-me-focus" 
-               tabindex="<%= increment_tab_index %>"
-               type="text" 
-               title="Select a name from the list of suggestions that appears as you type."
-               required="true"
-               placeholder="Name"
-               value=""/>
-      </section>
-    </div>
-    <script> setUpInstancesTargetName(); </script>
+      The shared partial renders the hidden target_name_id field inside the
+      wrapper - same dom id and param name - empty until a pick, so
+      Name::CopyInstances still asks for a target when none was picked.
+      input_name is nil: the typed text was never submitted, and the
+      action reads only target_name_id.
+
+      term_delimiter keeps a pick from poisoning the next search: the
+      suggestions read "<full name> - <status>". %>
+  <div class="typeahead-container">
+    <section class='block width-100-percent'>
+      <%= render "shared/autocomplete_field",
+                 f: f,
+                 id_attribute: :target_name_id,
+                 id_value: "",
+                 label: "Target Name",
+                 input_id: "instance-target-name-typeahead",
+                 input_name: nil,
+                 input_value: "",
+                 input_class: "width-100-percent give-me-focus",
+                 required: true,
+                 placeholder: "Name",
+                 title: "Select a name from the list of suggestions that appears as you type.",
+                 url: names_typeahead_on_full_name_path(format: :html),
+                 term_delimiter: " - " %>
+    </section>
   </div>
 
 
@@ -48,7 +61,7 @@
                                  :citation_for_standalone,
                                  options = {}, html_options = {}) do |b| %>
     <div class="checkbox-line nowrap">
-      <%= b.check_box(data: {checkbox_select_all_target: "child", action: "change->checkbox-select-all#toggleParent"}) %>&nbsp;<%= b.label %>
+      <%= b.check_box(data: {checkbox_select_all_target: "child", action: "change->checkbox-select-all#toggleParent"}) %>&nbsp;<%= b.label { sanitize_stored_html(b.text) } %>
     </div>
   <% end %>
   </div>
@@ -63,7 +76,7 @@
              class: "btn btn-warning unconfirmed-action-link pull-right",
              title: "Copy the name - you will be asked to confirm.",
              tabindex: increment_tab_index,
-             data: {show_this_id: "confirm-or-cancel-copy-name-instances-link-container"})
+             data: { controller: "confirm-action", action: "confirm-action#reveal", show_this_id: "confirm-or-cancel-copy-name-instances-link-container"})
   %>
   <div id="confirm-or-cancel-copy-name-instances-link-container"
        class="confirm-or-cancel-container pull-right hidden">
@@ -75,7 +88,7 @@
                 class: "btn btn-default cancel-link",
                 title: "Do not copy the name.",
                 tabindex: increment_tab_index,
-                data: {enable_this_id: 'copy-name-instances-link',
+                data: { controller: "confirm-action", action: "confirm-action#cancel", enable_this_id: 'copy-name-instances-link',
                 hide_this_id: "confirm-or-cancel-copy-name-instances-link-container"})
     %>
   </div>

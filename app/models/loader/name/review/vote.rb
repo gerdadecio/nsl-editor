@@ -20,14 +20,14 @@
 class Loader::Name::Review::Vote < ApplicationRecord
   strip_attributes
   self.table_name = "name_review_vote"
-  self.primary_key = [:org_id, :batch_review_id, :loader_name_id]
+  self.primary_key = [ :org_id, :batch_review_id, :loader_name_id ]
   self.sequence_name = "nsl_global_seq"
 
   belongs_to :loader_name, class_name: "Loader::Name", foreign_key: "loader_name_id"
   belongs_to :org
   belongs_to :batch_review, class_name: "Loader::Batch::Review", foreign_key: "batch_review_id"
 
-  validates :vote, inclusion: { in: [true, false] }
+  validates :vote, inclusion: { in: [ true, false ] }
 
   attr_accessor :give_me_focus, :message
 
@@ -82,7 +82,7 @@ class Loader::Name::Review::Vote < ApplicationRecord
   def self.in_bulk(params, username)
     loader_name = Loader::Name.find(params[:loader_name_id])
     batch_review = Loader::Batch::Review.find(params[:batch_review_id])
-    throw("No bulk vote for this type of record") unless loader_name.record_type = loader_name.family?
+    throw("Bulk voting is only available from a family heading") unless loader_name.family_heading?
     created = 0
     Loader::Name.where(family: loader_name.family)
       .where(loader_batch_id: batch_review.loader_batch.id)

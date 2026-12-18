@@ -44,6 +44,24 @@ class Loader::Name < ApplicationRecord
   self.primary_key = "id"
   self.sequence_name = "nsl_global_seq"
 
+  # NSL-6039: order the names that match a loader name chronologically, by
+  # the earliest publication date of their primary instances' references.
+  # iso_publication_date is text (YYYY, YYYY-MM or YYYY-MM-DD). More specific
+  # dates sort first, so a missing month or day is padded with 99: 1850
+  # sorts as 1850-99-99, after 1850-03 (1850-03-99), which sorts after
+  # 1850-03-15. Names without a dated primary reference go last, and names
+  # with the same date keep the former simple_name, name.id order.
+  MATCH_ORDER = Arel.sql(<<~SQL.squish)
+    (select min(rpad(ref.iso_publication_date, 10, '-99-99'))
+       from instance pi
+       join instance_type pit on pi.instance_type_id = pit.id
+       join reference ref on pi.reference_id = ref.id
+      where pi.name_id = name.id
+        and pit.primary_instance) nulls last,
+    name.simple_name,
+    name.id
+  SQL
+
   def self.for_batch(batch_id)
     if batch_id.nil? || batch_id == -1
       where("1=1")
@@ -53,6 +71,20 @@ class Loader::Name < ApplicationRecord
   end
 
   scope :avoids_id, ->(avoid_id) { where.not(loader_name: { id: avoid_id }) }
+
+  # NSL-5567: the name records, in any batch, for the name of an instance
+  # about to be added to a batch, so the Loader tabs can warn before adding
+  # it again. Matches on simple name (indexed by lower(simple_name),
+  # loader_batch_id), plus any loaded from the instance itself.
+  NAME_RECORD_TYPES = %w[accepted excluded synonym misapplied].freeze
+  def self.already_in_batches_for(instance)
+    where("lower(loader_name.simple_name) = lower(?)", instance.name.simple_name)
+      .or(where(loaded_from_instance_id: instance.id))
+      .where(record_type: NAME_RECORD_TYPES)
+      .joins(:loader_batch)
+      .preload(:loader_batch, :parent)
+      .order("loader_batch.name, loader_name.id")
+  end
 
   validates :record_type, presence: true
   validate :validate_family_record
@@ -101,7 +133,7 @@ class Loader::Name < ApplicationRecord
       # because at that point in processing the parent's sort_key is empty
       child.sort_key = if child.record_type == "synonym"
         synonym_sort_key(sort_key, child.synonym_type)
-      elsif child.record_type = "misapplied"
+      elsif child.record_type == "misapplied"
         misapp_sort_key(sort_key)
       else
         "unknown record type: #{child.record_type}"
@@ -171,35 +203,6 @@ class Loader::Name < ApplicationRecord
     r
   end
 
-  # Aim: Avoid displaying an accepted record without its full context of
-  # trailing synonyms.
-  #
-  # Assumptions: The set of records contains accepted records followed by all
-  # synonyms until the end of the set - the last accepted record in the set may
-  # not have all its syonyms following it in the set - because of the limit
-  # applied to the query.
-  #
-  # If there is only one accepted record in the set, then all synonyms will
-  # be there.
-  #
-  # An accepted record is a "main" or non-synonym record in this model.
-  #
-  # Only need to trim if the result set is larger than the limit - that rule
-  # is applied before here.
-  #
-  # Algorithm: remove records from the end of the result set until you reach an
-  # accepted record, then remove that accepted record, but only if there's
-  # more than one accepted record in the set
-  #
-  def self.trim_results(results)
-    ary = results.to_ary
-    if ary.size > 1 && ary.select { |r| r.record_type == "accepted" }.size > 1
-      ary.pop until ary[-1].record_type == "accepted"
-      ary.pop
-    end
-    ary
-  end
-
   def names_simple_or_full_name_matching
     ::Name.where([
       "simple_name = ? or full_name = ?",
@@ -220,14 +223,15 @@ class Loader::Name < ApplicationRecord
       simple_name + " MS"
     ])
       .where(duplicate_of_id: nil)
+      .not_soft_deleted
       .joins(:name_type).where(name_type: { scientific: true })
-      .order("simple_name, name.id")
+      .order(MATCH_ORDER)
   end
 
   # Tried this - much slower, not sure why given Name is set up for lower(f_unaccent()) searches
   def names_unaccent_simple_name_matching
     ::Name.where(
-      ["lower(f_unaccent(simple_name)) = lower(f_unaccent(?))", simple_name],
+      [ "lower(f_unaccent(simple_name)) = lower(f_unaccent(?))", simple_name ],
     )
       .where(duplicate_of_id: nil)
       .joins(:name_type).where(name_type: { scientific: true })
@@ -272,6 +276,11 @@ class Loader::Name < ApplicationRecord
     record_type == "heading"
   end
 
+  # Bulk review voting is only offered from a heading of rank family.
+  def family_heading?
+    heading? && rank.to_s.downcase == "family"
+  end
+
   def excluded?
     record_type == "excluded"
   end
@@ -287,7 +296,8 @@ class Loader::Name < ApplicationRecord
       "regexp_replace(simple_name,'[)(]','','g') = regexp_replace(regexp_replace(?,' [A-z][A-z]* Herbarium','','i'),'[)(]','','g')", simple_name
     ])
       .where(duplicate_of_id: nil)
-      .order("simple_name, name.id")
+      .not_soft_deleted
+      .order(MATCH_ORDER)
   end
 
   def likely_cultivar?
@@ -298,7 +308,8 @@ class Loader::Name < ApplicationRecord
   def matches_tweaked_for_cultivar
     ::Name.where(simple_name: simple_name)
       .where(duplicate_of_id: nil)
-      .order("simple_name, name.id")
+      .not_soft_deleted
+      .order(MATCH_ORDER)
   end
 
   def synonym_without_synonym_type?
@@ -322,7 +333,7 @@ class Loader::Name < ApplicationRecord
 
       return InstanceType.find_by_name("pro parte taxonomic synonym").id if pp?
 
-      return InstanceType.find_by_name("taxonomic synonym").id
+      InstanceType.find_by_name("taxonomic synonym").id
 
     elsif nomenclatural?
       return InstanceType.find_by_name("doubtful pro parte nomenclatural synonym").id if riti_doubtful? && pp?
@@ -331,16 +342,15 @@ class Loader::Name < ApplicationRecord
 
       return InstanceType.find_by_name("pro parte nomenclatural synonym").id if pp?
 
-      return InstanceType.find_by_name("nomenclatural synonym").id
+      InstanceType.find_by_name("nomenclatural synonym").id
 
     elsif InstanceType.where(name: synonym_type).size == 1
-      return InstanceType.find_by_name(synonym_type).id
+      InstanceType.find_by_name(synonym_type).id
     elsif synonym_type.blank?
       raise "The loader-name is a synonym with no synonym type - please set a synonym type in 'Edit Raw' then try again."
     else
       raise "That synonym type is not recognised -- try another one if possible."
     end
-    raise "LoaderName#riti cannot work out the relationship instance type id for loader-name: #{id}: #{simple_name}"
   end
 
   def taxonomic?
@@ -376,7 +386,7 @@ class Loader::Name < ApplicationRecord
   # This is used in bulk jobs
   def self.family_string_search(family_string)
     fam = family_string.downcase.tr("*", "%")
-    Loader::Name.where(["lower(family) like lower(?) ", fam])
+    Loader::Name.where([ "lower(family) like lower(?) ", fam ])
   end
 
   # This is used in bulk jobs
@@ -468,15 +478,6 @@ class Loader::Name < ApplicationRecord
     loader_name
   end
 
-  def xrecord_type_as_context
-    case record_type
-    when "misapplied" then "synonymy"
-    when "synonym" then "synonymy"
-    when "accepted" then "main"
-    else "unknown"
-    end
-  end
-
   def preferred_match?
     preferred_matches.size > 0
   end
@@ -499,7 +500,7 @@ class Loader::Name < ApplicationRecord
     end
     entry = "Job finished: create instance for preferred matches for '#{taxon_s}', #{authorising_user}; records created: #{records}; errors: #{errors}"
     BulkProcessingLog.log(entry, "job controller")
-    [records, errors]
+    [ records, errors ]
   end
 
   def match_for_name_id(name_id)
@@ -507,7 +508,8 @@ class Loader::Name < ApplicationRecord
   end
 
   def misapp_html
-    return unless misapp? && original_text.present?
+    return unless misapp?
+    return unless original_text.present?
 
     Rails::Html::FullSanitizer.new.sanitize(original_text)
   end

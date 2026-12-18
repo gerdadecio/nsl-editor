@@ -37,6 +37,7 @@ class Search::EmptyParsedRequest
     :original_query_target_for_display,
     :target_button_text,
     :show_instances,
+    :show_tree_instances,
     :print,
     :display
 
@@ -45,7 +46,8 @@ class Search::EmptyParsedRequest
     @empty = true
     @defined_query = false
     @target_button_text = params[:query_target] || "Names"
-    @original_query_target_for_display = @original_query_target = params[:query_target]
+    @original_query_target = params[:query_target]
+    @original_query_target_for_display = Search::TargetDisplayName.for(params[:query_target])
     @count = false
     @list = false
     @limited = false

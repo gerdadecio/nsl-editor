@@ -19,7 +19,7 @@
 #   Trees are classification graphs for taxa.
 #   There are several types of trees - see the model.
 class TreesController < ApplicationController
-  before_action :find_tree, only: [:show, :tab]
+  before_action :find_tree, only: [ :show, :tab ]
   def index; end
 
   # GET /trees/1
@@ -98,6 +98,11 @@ class TreesController < ApplicationController
       @working_draft,
       message: "You are not authorized to replace a taxon in #{@working_draft.tree.name} draft",
     )
+    if parent_not_picked?(move_name_params)
+      @message = PARENT_NOT_PICKED_MESSAGE
+      return render("move_placement_error", status: :unprocessable_content)
+    end
+
     target = TreeVersionElement.find(move_name_params[:element_link])
     parent = TreeVersionElement.find(move_name_params[:parent_element_link])
 
@@ -140,6 +145,11 @@ class TreesController < ApplicationController
       @working_draft,
       message: "You are not authorized to place names on any #{@working_draft.tree.name} draft",
     )
+    if parent_not_picked?(place_name_params)
+      @message = PARENT_NOT_PICKED_MESSAGE
+      return render("place_name_error", status: :unprocessable_content)
+    end
+
     excluded = place_name_params[:excluded] ? true : false
     parent_element_link = place_name_params[:parent_name_typeahead_string].blank? ? nil : place_name_params[:parent_element_link]
     tree_version = TreeVersion.find(place_name_params[:version_id])
@@ -283,6 +293,11 @@ class TreesController < ApplicationController
       @working_draft,
       message: "Not authorized to update or delete #{@working_draft.tree.name} draft taxon parent",
     )
+    if parent_not_picked?(update_parent_params)
+      @message = PARENT_NOT_PICKED_MESSAGE
+      return render("update_parent_error", status: :unprocessable_content)
+    end
+
     target = TreeVersionElement.find(update_parent_params[:element_link])
     parent = TreeVersionElement.find(update_parent_params[:parent_element_link])
     reparent = Tree::Workspace::Reparent.new(
@@ -321,7 +336,7 @@ class TreesController < ApplicationController
       message: "You are not authorized to run the synonymy report on #{@working_draft.tree.name} drafts",
     )
     url = Tree::AsServices.val_syn_link(@working_draft.id)
-    @result = RestClient.get(url, { content_type: :html, accept: :html })
+    @result = ServicesHttp.get(url, { content_type: :html, accept: :html })
   rescue RestClient::Unauthorized, RestClient::Forbidden, RestClient::ExceptionWithResponse => e
     @message = json_error(e)
     render("trees/reports/run_cas_error")
@@ -350,7 +365,7 @@ class TreesController < ApplicationController
       message: "You are not authorized to run differences reports for #{@working_draft.tree.name} drafts",
     )
     url = Tree::AsServices.diff_link(@working_draft.tree.current_tree_version_id, @working_draft.id)
-    @result = RestClient.get(url, { content_type: :html, accept: :html })
+    @result = ServicesHttp.get(url, { content_type: :html, accept: :html })
     return unless /Nothing to see here.*no changes, nothing, zip/.match?(@result)
 
     @result = @result.sub(
@@ -385,7 +400,7 @@ class TreesController < ApplicationController
       message: "You are not authorized to run validation reports for #{@working_draft.tree.name} drafts",
     )
     url = Tree::AsServices.val_link(@working_draft.id)
-    @result = RestClient.get(url, { content_type: :html, accept: :html })
+    @result = ServicesHttp.get(url, { content_type: :html, accept: :html })
   rescue RestClient::Unauthorized, RestClient::Forbidden, RestClient::ExceptionWithResponse => e
     @message = json_error(e)
     render("trees/reports/run_valrep_error")
@@ -450,6 +465,18 @@ class TreesController < ApplicationController
     "<strong>#{key}:</strong><ul><li>" +
       problems.join("</li><li>") +
       "</li></ul>"
+  end
+
+  PARENT_NOT_PICKED_MESSAGE = "Please choose the parent from the suggestions list."
+
+  # The workspace Parent fields (stimulus-autocomplete) empty the hidden
+  # parent_element_link on every keystroke, and fill it again only when a
+  # suggestion is picked. Text with no link means the user typed or edited
+  # the name without picking one: refuse it, rather than placing the name
+  # with no parent or failing on TreeVersionElement.find("").
+  def parent_not_picked?(form_params)
+    form_params[:parent_name_typeahead_string].present? &&
+      form_params[:parent_element_link].blank?
   end
 
   def move_name_params

@@ -19,7 +19,7 @@
 # Record a preferred matching name for a raw loader name record.
 class Loader::Name::MakeOneInstance::MakeOneStandaloneInstance::CopyAndAppend
   def initialize(loader_name, user, job)
-    debug('initialize: #{loader_name.id}')
+    debug("initialize: #{loader_name.id}")
     @loader_name = loader_name
     @user = user
     @job = job
@@ -48,6 +48,7 @@ class Loader::Name::MakeOneInstance::MakeOneStandaloneInstance::CopyAndAppend
     syns_copied = 0
     @match.source_for_copy
       .synonyms
+      .reject(&:soft_deleted?) # NSL-6072
       .reject { |s| s.instance_type.unsourced }
       .reject { |s| s.instance_type.name == "trade name" }
       .each do |source_synonym|

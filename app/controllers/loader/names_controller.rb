@@ -18,11 +18,12 @@
 #
 class Loader::NamesController < ApplicationController
   include Loader::Names::ParentTypeahead
+  include AutocompleteSuggestions
 
   before_action :find_loader_name,
-    only: [:show, :destroy, :tab, :update, :set_preferred_match]
+    only: [ :show, :destroy, :tab, :update, :set_preferred_match ]
   before_action :find_loader_name_including_matches,
-    only: [:force_destroy]
+    only: [ :force_destroy ]
 
   # Sets up RHS details panel on the search results page.
   # Displays a specified or default tab.
@@ -186,11 +187,12 @@ class Loader::NamesController < ApplicationController
 
     changed = false
     @loader_name_matches.each do |loader_name_match|
-      unless loader_name_match.name_id == loader_name_params[:name_id].to_i &&
-          loader_name_match.instance_id == loader_name_params[:instance_id]
+      if loader_name_match.name_id != loader_name_params[:name_id].to_i ||
+          loader_name_match.instance_id != loader_name_params[:instance_id]
         changed = true
       end
     end
+
     raise "no change required" unless changed
   end
 
@@ -211,9 +213,12 @@ class Loader::NamesController < ApplicationController
     false # orc hid_params[:name_id].to_i < 0
   end
 
+  # Used by the loader name Parent field on the synonym and misapplied forms,
+  # and the Concept/Parent field on the instance Loader 2 tab, all now on
+  # stimulus-autocomplete: html for those fields, json as before.
   def parent_suggestions
     typeahead = Loader::Name::AsTypeahead::ForParent.new(params)
-    render(json: typeahead.suggestions)
+    render_autocomplete_suggestions(typeahead.suggestions)
   end
 
   def destroy
@@ -252,7 +257,7 @@ class Loader::NamesController < ApplicationController
   end
 
   def find_loader_name_including_matches
-    @loader_name = Loader::Name.includes([:loader_name_matches]).where(id: params[:id]).first
+    @loader_name = Loader::Name.includes([ :loader_name_matches ]).where(id: params[:id]).first
   rescue ActiveRecord::RecordNotFound
     flash[:alert] = "We could not find the loader name record."
     redirect_to(loader_names_path)
@@ -368,12 +373,6 @@ class Loader::NamesController < ApplicationController
     @loader_name.batch.reviews&.first&.periods&.first&.reviewers&.select do |x|
       x.user.userid == @current_user.username
     end&.first
-  end
-
-  def embedded_parent_typeahead_id(typeahead_value)
-    raise ArgumentError, "Input too long" if typeahead_value.length > 1000
-
-    typeahead_value.rpartition("(").last.partition(")").first
   end
 
   def current_families

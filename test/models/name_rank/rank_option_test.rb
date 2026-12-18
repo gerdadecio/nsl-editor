@@ -44,6 +44,43 @@ class RankOptionTest < ActiveSupport::TestCase
     family_and_above(ranks)
   end
 
+  test "cultivar ranks are only those flagged cultivar" do
+    name_ranks(:varietas).update!(cultivar: true)
+    options = NameRank.options_for_category(
+      name_categories(:cultivar),
+      NameRank.species
+    )
+    assert_equal([ [ "Varietas", name_ranks(:varietas).id ] ], options)
+  end
+
+  test "cultivar hybrid ranks are only those flagged cultivar" do
+    name_ranks(:varietas).update!(cultivar: true)
+    options = NameRank.options_for_category(
+      name_categories(:cultivar_hybrid),
+      NameRank.species
+    )
+    assert_equal([ [ "Varietas", name_ranks(:varietas).id ] ], options)
+  end
+
+  test "cultivar ranks exclude deprecated ranks flagged cultivar" do
+    name_ranks(:varietas).update!(cultivar: true, deprecated: true)
+    options = NameRank.options_for_category(
+      name_categories(:cultivar),
+      NameRank.species
+    )
+    assert_empty(options)
+  end
+
+  test "scientific ranks below family exclude those flagged cultivar" do
+    name_ranks(:varietas).update!(cultivar: true)
+    ranks = NameRank.options_for_category(
+      name_categories(:scientific),
+      NameRank.species
+    ).collect(&:first)
+    assert_includes(ranks, "Species")
+    assert_not_includes(ranks, "Varietas")
+  end
+
   def family_and_above(ranks)
     assert(ranks.include?("Regnum"), "Ranks should include 'Regnum'")
     assert(ranks.include?("Division"), "Ranks should include 'Division'")

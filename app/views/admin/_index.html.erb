@@ -1,5 +1,5 @@
 <div id="admin-page">
-    <table  id="search-results-table" class="table table-condensed search-results" data-summary="Results of the latest search.">
+    <table class="table table-condensed search-results">
     <tr><td colspan="99" width="80-percent">
 
     <h3>Admin</h3>
@@ -98,6 +98,7 @@
     <tr><td>ldap_groups</td><td> <%= Rails.configuration.try(:ldap_groups) %> </td></tr>
     <tr><td>ldap_generic_users</td> <td> <%= Rails.configuration.try(:ldap_generic_users) %> </td></tr>
     <tr><td>ldap_group_filter_regex</td> <td> <%= Rails.configuration.try(:ldap_group_filter_regex) %> </td></tr>
+    <tr><td>password_reset_group</td> <td> <%= Users::PasswordResetService.group %><%= " (not set, so nobody can reset passwords)" if Rails.configuration.try(:password_reset_group).blank? %> </td></tr>
 
 
     <tr><td colspan="2">&nbsp;</td></tr>
@@ -205,6 +206,7 @@
     <tr><td class="width-40-percent min-width-10em">resource_tab_enabled</td><td> <%= Rails.configuration.try(:resource_tab_enabled) || false %> </td></tr>
     <tr><td class="width-40-percent min-width-10em">use_latest_bootstrap_version</td><td> <%= Rails.configuration.try(:use_latest_bootstrap_version) || false %> </td></tr>
     <tr><td class="width-40-percent min-width-10em">soft_delete_enabled</td><td> <%= Rails.configuration.try(:soft_delete_enabled) || false %> </td></tr>
+    <tr><td class="width-40-percent min-width-10em">password_reset_enabled</td><td> <%= Rails.configuration.try(:password_reset_enabled) || false %> </td></tr>
 
     </table>
     <br> <br>
@@ -219,5 +221,7 @@
       <tr><td class="width-40-percent min-width-10em">jira token present</td><td> <%= Rails.application.credentials.jira_token.present? ? 'Yes' : 'No' %></td></tr>
     </table>
     <br>
+    </td></tr>
+    </table>
 </div>
 

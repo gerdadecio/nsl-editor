@@ -1235,7 +1235,7 @@ begin
     end if;
 
 end;
-    
+
 $$;
 
 
@@ -1375,6 +1375,7 @@ CREATE TABLE public.instance (
     api_name text,
     api_at timestamp with time zone,
     deleted_at timestamp with time zone,
+    deleted_by text NULL,
     CONSTRAINT citescheck CHECK (((cites_id IS NULL) OR (cited_by_id IS NOT NULL)))
 );
 
@@ -1498,6 +1499,7 @@ CREATE TABLE public.name (
     api_name text,
     api_at timestamp with time zone,
     deleted_at timestamp with time zone,
+    deleted_by text NULL,
     CONSTRAINT published_year_limits CHECK (((published_year > 0) AND (published_year < 2500)))
 );
 
@@ -1535,7 +1537,9 @@ CREATE TABLE public.name_rank (
     description_html text,
     rdf_id character varying(50),
     use_verbatim_rank boolean DEFAULT false NOT NULL,
-    display_name text NOT NULL
+    display_name text NOT NULL,
+    unranked boolean DEFAULT false NOT NULL,
+    cultivar boolean DEFAULT false NOT NULL
 );
 
 
@@ -2673,7 +2677,7 @@ BEGIN
 				 LEFT JOIN public.author b ON nmx.base_author_id = b.id
 				 LEFT JOIN public.author xb ON nmx.ex_base_author_id = xb.id
 		         LEFT JOIN public.name_rank f  on f.rdf_id = 'family'
-		    
+
 		WHERE  nmx.name_rank_id = k.id;
 
 		IF code ~ 'zoological' and has_parent and current_id is null THEN
@@ -2785,7 +2789,7 @@ BEGIN
 
 
 			IF rank_rdfid ~ 'unranked' and not (state ->> 'in_cultivar')::BOOLEAN THEN
-				
+
 				name_string := CONCAT_WS(' ', public.nc_jsonb(current_id, jsonb_set(state, '{depth}',
 				                                                              to_jsonb((state ->> 'depth')::int + 1))) ->>
 				                       'name', rank_abbrev, element, author);
@@ -4699,7 +4703,6 @@ CREATE TABLE loader.batch_review (
     id bigint DEFAULT nextval('public.nsl_global_seq'::regclass) NOT NULL,
     loader_batch_id bigint NOT NULL,
     name character varying(200) NOT NULL,
-    allow_voting boolean DEFAULT false NOT NULL,
     lock_version bigint DEFAULT 0 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     created_by character varying(50) DEFAULT USER NOT NULL,
@@ -6040,7 +6043,8 @@ CREATE TABLE public.name_category (
     takes_hybrid_scoped_parent boolean DEFAULT false NOT NULL,
     takes_name_element boolean DEFAULT false NOT NULL,
     takes_verbatim_rank boolean DEFAULT false NOT NULL,
-    takes_rank boolean DEFAULT false NOT NULL
+    takes_rank boolean DEFAULT false NOT NULL,
+    enabled boolean DEFAULT true NOT NULL
 );
 
 

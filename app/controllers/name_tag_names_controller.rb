@@ -17,7 +17,7 @@
 #   limitations under the License.
 #
 class NameTagNamesController < ApplicationController
-  before_action :set_name_tag_name, only: [:show, :edit, :destroy]
+  before_action :set_name_tag_name, only: [ :show, :edit, :destroy ]
 
   # GET /name_tag_names/1
   # GET /name_tag_names/1.json
@@ -46,7 +46,7 @@ class NameTagNamesController < ApplicationController
     respond_to do |format|
       format.html { redirect_to(name_tag_names_url, notice: "Deleted.") }
       format.json { head(:no_content) }
-      format.js   {}
+      format.js
     end
   end
 

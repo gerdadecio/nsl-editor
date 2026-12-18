@@ -105,7 +105,17 @@
         </li>
       <% end %>
 
-
+      <% if can?("admin", "index") %>
+        <li id="config-tab" role="presentation" class="">
+          <%= link_to "Config",
+                      admin_path,
+                      id: "config-tab-link",
+                      class: "main-body-tab-link",
+                      remote: true,
+                      data: { turbo: false, target_element: "#admin-info-panel-container" },
+                      title: "Editor configuration" %>
+        </li>
+      <% end %>
     </ul>
   <% end %>
 </div>

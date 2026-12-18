@@ -7,13 +7,14 @@ RSpec.describe(NameRank, type: :model) do
   # each example proves which column the option label comes from.
   let(:name_group) { create(:name_group) }
 
-  def build_rank(name, sort_order, deprecated: false)
+  def build_rank(name, sort_order, deprecated: false, cultivar: false)
     create(
       :name_rank,
       name: name,
       display_name: "#{name} display",
       sort_order: sort_order,
       deprecated: deprecated,
+      cultivar: cultivar,
       name_group: name_group,
     )
   end
@@ -54,7 +55,7 @@ RSpec.describe(NameRank, type: :model) do
       end
 
       it "lets .options_for_category return rank options instead of raising" do
-        scientific = create(:name_category, valid_names: ["scientific"])
+        scientific = create(:name_category, valid_names: [ "scientific" ])
 
         expect { described_class.options_for_category(scientific, genus) }
           .not_to(raise_error)
@@ -67,11 +68,11 @@ RSpec.describe(NameRank, type: :model) do
 
     it "labels each option with the rank name, not the display name" do
       expect(options).to(eq([
-        ["Genus", genus.id],
-        ["Species", species.id],
-        ["Varietas", varietas.id],
-        ["[unranked]", unranked.id],
-        ["[infraspecies]", infraspecies.id]
+        [ "Genus", genus.id ],
+        [ "Species", species.id ],
+        [ "Varietas", varietas.id ],
+        [ "[unranked]", unranked.id ],
+        [ "[infraspecies]", infraspecies.id ]
       ]))
     end
 
@@ -82,6 +83,12 @@ RSpec.describe(NameRank, type: :model) do
     it "excludes deprecated ranks" do
       expect(options.collect(&:first)).not_to(include("Forma"))
     end
+
+    it "excludes ranks flagged cultivar" do
+      build_rank("Cultivar", 45, cultivar: true)
+
+      expect(options.collect(&:first)).not_to(include("Cultivar"))
+    end
   end
 
   describe ".above_family_options" do
@@ -89,8 +96,8 @@ RSpec.describe(NameRank, type: :model) do
 
     it "labels each option with the rank name, not the display name" do
       expect(options).to(eq([
-        ["Regnum", regnum.id],
-        ["Familia", familia.id]
+        [ "Regnum", regnum.id ],
+        [ "Familia", familia.id ]
       ]))
     end
 
@@ -102,41 +109,34 @@ RSpec.describe(NameRank, type: :model) do
   describe ".cultivar_options" do
     subject(:options) { described_class.cultivar_options }
 
-    it "labels each option with the rank name, not the display name" do
-      expect(options).to(eq([
-        ["Species", species.id],
-        ["Varietas", varietas.id],
-        ["[unranked]", unranked.id]
-      ]))
+    let!(:cultivar_rank) { build_rank("Cultivar", 45, cultivar: true) }
+    let!(:deprecated_cultivar_rank) { build_rank("Old cultivar", 46, deprecated: true, cultivar: true) }
+
+    it "offers only the ranks flagged cultivar, labelled with the rank name" do
+      expect(options).to(eq([ [ "Cultivar", cultivar_rank.id ] ]))
     end
 
-    it "excludes bracketed ranks other than [unranked]" do
-      expect(options.collect(&:first)).not_to(include("[infraspecies]"))
+    it "excludes ranks not flagged cultivar" do
+      expect(options.collect(&:first)).not_to(include("Species", "Varietas", "[unranked]"))
     end
 
-    it "excludes ranks above species" do
-      expect(options.collect(&:first)).not_to(include("Genus", "Familia"))
+    it "excludes deprecated cultivar ranks" do
+      expect(options.collect(&:first)).not_to(include("Old cultivar"))
     end
   end
 
   describe ".cultivar_hybrid_options" do
     subject(:options) { described_class.cultivar_hybrid_options }
 
-    it "labels each option with the rank name, not the display name" do
-      expect(options).to(eq([
-        ["Species", species.id],
-        ["Varietas", varietas.id],
-        ["[unranked]", unranked.id]
-      ]))
-    end
+    let!(:cultivar_rank) { build_rank("Cultivar", 45, cultivar: true) }
 
-    it "excludes bracketed ranks other than [unranked]" do
-      expect(options.collect(&:first)).not_to(include("[infraspecies]"))
+    it "offers only the ranks flagged cultivar, labelled with the rank name" do
+      expect(options).to(eq([ [ "Cultivar", cultivar_rank.id ] ]))
     end
   end
 
   describe ".options_for_category" do
-    let(:scientific) { create(:name_category, valid_names: ["scientific"]) }
+    let(:scientific) { create(:name_category, valid_names: [ "scientific" ]) }
 
     it "uses the below-family options when the current rank is below family" do
       options = described_class.options_for_category(scientific, species)
@@ -149,20 +149,38 @@ RSpec.describe(NameRank, type: :model) do
       options = described_class.options_for_category(scientific, familia)
 
       expect(options).to(eq(described_class.above_family_options))
-      expect(options.collect(&:first)).to(eq(["Regnum", "Familia"]))
+      expect(options.collect(&:first)).to(eq([ "Regnum", "Familia" ]))
+    end
+
+    context "with a cultivar rank" do
+      let!(:cultivar_rank) { build_rank("Cultivar", 45, cultivar: true) }
+
+      it "offers only cultivar ranks for a cultivar name" do
+        cultivar = create(:name_category, name: NameCategory::CULTIVAR_CATEGORY)
+
+        expect(described_class.options_for_category(cultivar, species))
+          .to(eq([ [ "Cultivar", cultivar_rank.id ] ]))
+      end
+
+      it "offers only cultivar ranks for a cultivar hybrid name" do
+        cultivar_hybrid = create(:name_category, name: NameCategory::CULTIVAR_HYBRID_CATEGORY)
+
+        expect(described_class.options_for_category(cultivar_hybrid, species))
+          .to(eq([ [ "Cultivar", cultivar_rank.id ] ]))
+      end
     end
   end
 
   describe ".options" do
     it "still labels each option with the display name" do
       expect(described_class.options).to(eq([
-        ["Regnum display", regnum.id],
-        ["Familia display", familia.id],
-        ["Genus display", genus.id],
-        ["Species display", species.id],
-        ["Varietas display", varietas.id],
-        ["[unranked] display", unranked.id],
-        ["[infraspecies] display", infraspecies.id]
+        [ "Regnum display", regnum.id ],
+        [ "Familia display", familia.id ],
+        [ "Genus display", genus.id ],
+        [ "Species display", species.id ],
+        [ "Varietas display", varietas.id ],
+        [ "[unranked] display", unranked.id ],
+        [ "[infraspecies] display", infraspecies.id ]
       ]))
     end
   end

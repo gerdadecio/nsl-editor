@@ -17,8 +17,10 @@
 #   limitations under the License.
 
 class Instances::ChangeNameController < ApplicationController
+  include AutocompleteSuggestions
+
   before_action :find_instance
-  before_action :authorise_instance_change, only: [:update]
+  before_action :authorise_instance_change, only: [ :update ]
 
   def update
     new_name_id = params[:instance]&.fetch(:name_id, nil)
@@ -54,6 +56,16 @@ class Instances::ChangeNameController < ApplicationController
     render("instances/change_name_error", status: :unprocessable_content)
   end
 
+  # Used by the change name form's Name field
+  # (app/views/instances/_form_change_name.html.erb).
+  #
+  # Two formats, as for InstancesController#typeahead_for_synonymy:
+  #   html - the fragment of <li role="option"> elements stimulus-autocomplete
+  #          expects, which the Name field asks for by extension.
+  #   json - what the field asked for while it was on typeahead.js; kept
+  #          for parity with the other suggestion actions, nothing in this
+  #          app's own views still asks for it. Also the answer to any other
+  #          format, as it was before html was added.
   def typeahead
     typeahead = Instance::AsTypeahead::ForChangeName.new(
       term: params[:term],
@@ -61,7 +73,7 @@ class Instances::ChangeNameController < ApplicationController
       name_rank_id: @instance.name.name_rank_id,
       exclude_name_id: @instance.name_id,
     )
-    render(json: typeahead.suggestions)
+    render_autocomplete_suggestions(typeahead.suggestions, any_format_as_json: true)
   end
 
   private

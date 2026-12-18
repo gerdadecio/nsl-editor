@@ -19,9 +19,10 @@
 #   Controls instances.
 class InstancesController < ApplicationController
   include ActionView::Helpers::TextHelper
+  include AutocompleteSuggestions
 
-  before_action :find_instance, only: [:show, :tab, :destroy]
-  before_action :find_instance_for_copy, only: [:copy_standalone, :copy_for_profile_v2]
+  before_action :find_instance, only: [ :show, :tab, :destroy ]
+  before_action :find_instance_for_copy, only: [ :copy_standalone, :copy_for_profile_v2 ]
   before_action :authorise_instance_change,
     only: [
       :update,
@@ -209,27 +210,48 @@ class InstancesController < ApplicationController
     render("destroy_error", status: :unprocessable_content)
   end
 
+  # Used by the synonymy tabs' name field, which offers instances of names
+  # other than the instance's own (params[:name_id]).
+  #
+  # Two formats, as for ReferencesController#typeahead_on_citation:
+  #   html - the fragment of <li role="option"> elements stimulus-autocomplete
+  #          expects, which the synonymy tabs' field asks for by extension.
+  #   json - as before, still asked for by the change name form's typeahead
+  #          in typeaheads/for_instance/synonymy.js; also the answer to any
+  #          other format, as it was before html was added.
   def typeahead_for_synonymy
-    instances = Instance::AsTypeahead::ForSynonymy.new(
-      params[:term],
-      params[:name_id],
-    )
-    render(json: instances.results)
+    suggestions = if params[:term].blank?
+      []
+    else
+      Instance::AsTypeahead::ForSynonymy.new(params[:term], params[:name_id]).results
+    end
+    render_autocomplete_suggestions(suggestions, any_format_as_json: true)
   end
 
+  # Used by the profile v2 link a published profile item field
+  # (app/views/profile_items/_link_profile_item.html.erb).
+  #
+  # Same formats as typeahead_for_synonymy: html for the field, now on
+  # stimulus-autocomplete, and json as before, also for any other format.
+  # The html options carry the profile item id as data-profile-item-id, for
+  # app/javascript/controllers/link_profile_item_controller.js to fetch that
+  # item's details on a pick.
   def typeahead_for_product_item_config
-    typeahead = Instance::AsTypeahead::ForProductItemConfig.new(
+    suggestions = Instance::AsTypeahead::ForProductItemConfig.new(
       product_item_config_id: params[:product_item_config_id],
       term: params[:term],
-    )
-    render(json: typeahead.instances)
+    ).instances
+    render_autocomplete_suggestions(suggestions, data_keys: [ :profile_item_id ], any_format_as_json: true)
   end
 
   # Expect instance id - of the instance user is updating.
   # Synonym Edit tab.
+  #
+  # Same formats as typeahead_for_synonymy: html for the field, now on
+  # stimulus-autocomplete, and json as before, also for any other format.
   def typeahead_for_name_showing_references_to_update_instance
-    typeahead = Instance::AsTypeahead::ForNameShowingReferences.new(params)
-    render(json: typeahead.references)
+    suggestions = Instance::AsTypeahead::ForNameShowingReferences.new(params).references
+    render_autocomplete_suggestions(suggestions, any_format_as_json: true)
   end
 
   private
@@ -297,7 +319,7 @@ class InstancesController < ApplicationController
 
   # Different types of instances require different sets of tabs.
   def tabs_to_offer
-    offer = ["tab_show_1", "tab_edit", "tab_edit_profile_v2", "tab_edit_notes"]
+    offer = [ "tab_show_1", "tab_edit", "tab_edit_profile_v2", "tab_edit_notes" ]
 
     if @instance.standalone?
       offer << "tab_unpublished_citation"

@@ -120,6 +120,16 @@ function examplesTabVisible() {
   return $('#example-search-tab-container-link').closest('li').hasClass('active');
 }
 
+// New record rows go into the search results, so the new_row responses call
+// this first: if another main tab (Config, Query Help, Reports...) is showing,
+// switch back to Results so the new row can be seen.
+window.showSearchResultsTab = function() {
+  if (!$('#search-result-container').hasClass('hidden')) {
+    return;
+  }
+  $('#search-results-tab-container-link').click();
+};
+
 function hideResults() {
   $('.main-body-container').addClass('hidden');
   $('#search-result-details').addClass('hidden');

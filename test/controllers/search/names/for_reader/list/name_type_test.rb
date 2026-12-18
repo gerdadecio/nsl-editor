@@ -20,7 +20,6 @@ require "test_helper"
 
 # Single search controller test.
 class ReaderSearchControllerNamesNameTypeListTest < ActionDispatch::IntegrationTest
-
   test "reader can search for a name by type" do
     name = names(:argyle_apple)
     sign_in_as_fake_user(
@@ -31,6 +30,6 @@ class ReaderSearchControllerNamesNameTypeListTest < ActionDispatch::IntegrationT
       get search_path, params: { query_target: "name", query_string: "type: common" }
     end
     assert_response :success
-    assert_select "a#name-#{name.id}", true, "Should see argyle apple."
+    assert_select "a#Name-#{name.id}", true, "Should see argyle apple."
   end
 end

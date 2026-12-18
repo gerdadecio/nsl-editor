@@ -17,7 +17,7 @@
 #   limitations under the License.
 #
 class Loader::Name::Review::CommentsController < ApplicationController
-  before_action :find_comment, only: [:edit, :cancel_edit, :destroy, :dialog_to_delete, :cancel_dialog_to_delete]
+  before_action :find_comment, only: [ :edit, :cancel_edit, :destroy, :dialog_to_delete, :cancel_dialog_to_delete ]
 
   # Sets up RHS details panel on the search results page.
   # Displays a specified or default tab.
@@ -33,7 +33,7 @@ class Loader::Name::Review::CommentsController < ApplicationController
     @random_id = (Random.new.rand * 10_000_000_000).to_i
     respond_to do |format|
       format.html { redirect_to(new_search_path) }
-      format.js {}
+      format.js
     end
   end
 
@@ -55,9 +55,10 @@ class Loader::Name::Review::CommentsController < ApplicationController
   def update
     @review_comment = Loader::Name::Review::Comment.find(review_comment_params[:id])
 
-    unless @review_comment.batch_review_period.active? || @current_user.batch_loader?
+    if !@review_comment.batch_review_period.active? && !@current_user.batch_loader?
       raise "Update not permitted because Review is not active"
     end
+
     raise "You cannot update a comment that is not your own" unless @current_user.username == @review_comment.reviewer.user.user_name
 
     @message = @review_comment.update_if_changed(
@@ -84,7 +85,7 @@ class Loader::Name::Review::CommentsController < ApplicationController
   end
 
   def destroy
-    unless @review_comment.batch_review_period.active? || @current_user.batch_loader?
+    if !@review_comment.batch_review_period.active? && !@current_user.batch_loader?
       raise "Delete is not permitted because Review is not active"
     end
     raise "You cannot delete a comment that is not your own" unless @current_user.username == @review_comment.reviewer.user.user_name

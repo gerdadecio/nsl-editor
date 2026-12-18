@@ -22,6 +22,7 @@
 #
 #  id                :bigint           not null, primary key
 #  abbrev            :string(20)       not null
+#  cultivar          :boolean          default(FALSE), not null
 #  deprecated        :boolean          default(FALSE), not null
 #  description_html  :text
 #  display_name      :text             not null
@@ -31,6 +32,7 @@
 #  major             :boolean          default(FALSE), not null
 #  name              :string(50)       not null
 #  sort_order        :integer          default(0), not null
+#  unranked          :boolean          default(FALSE), not null
 #  use_verbatim_rank :boolean          default(FALSE), not null
 #  visible_in_name   :boolean          default(TRUE), not null
 #  name_group_id     :bigint           not null
@@ -86,6 +88,41 @@ class NameRank < ApplicationRecord
   INFRAGENUS = "[infragenus]"
   INFRASPECIES = "[infraspecies]"
 
+  CLASSIS = "Classis"
+  ORDO = "Ordo"
+  DIVISIO = "Divisio"
+
+  # Each data set is moving its rank names from Latin to English, potentially one data set at a
+  # time, and some may even be moving from English to Latin temporarily,
+  # so a rank can be stored under either name (NSL-6003). Hard-coded
+  # rank names go through names_for to match both.
+  ENGLISH_NAMES = {
+    "Regio" => "Domain",
+    "Regnum" => "Kingdom",
+    DIVISIO => "Division",
+    CLASSIS => "Class",
+    "Subclassis" => "Subclass",
+    "Superordo" => "Superorder",
+    ORDO => "Order",
+    "Subordo" => "Suborder",
+    FAMILIA => "Family",
+    SUBFAMILIA => "Subfamily",
+    TRIBUS => "Tribe",
+    SUBTRIBUS => "Subtribe",
+    SECTIO => "Section",
+    SUBSECTIO => "Subsection",
+    VARIETAS => "Variety",
+    NOTHOVARIETAS => "Nothovariety",
+    SUBVARIETAS => "Subvariety",
+    FORMA => "Form",
+    SUBFORMA => "Subform",
+  }.freeze
+
+  # The Latin rank names given, plus the English name of each, if it has one.
+  def self.names_for(*latin_names)
+    latin_names.flat_map { |latin| [ latin, ENGLISH_NAMES[latin] ].compact }
+  end
+
   scope :not_deprecated, -> { where(deprecated: false) }
 
   scope :infraspecific,
@@ -120,13 +157,13 @@ class NameRank < ApplicationRecord
     (lambda do
       where("(name_rank.sort_order >= (select iga.sort_order
                                              from name_rank iga
-                                            where name = 'Familia')
+                                            where name in (?))
                   and
                   name_rank.sort_order < (select species.sort_order
                                             from name_rank species
                                            where name = 'Genus') )
                  or name_rank.name = '[infrafamily]'
-                 or name_rank.name = '[unranked]' ")
+                 or name_rank.name = '[unranked]' ", names_for(FAMILIA))
     end)
 
   def self.default
@@ -134,7 +171,7 @@ class NameRank < ApplicationRecord
   end
 
   def self.options_for_category(name_category = :unknown, rank)
-    case name_category
+    case name_category.try(:code)
     when NameCategory::CULTIVAR_HYBRID_CATEGORY
       cultivar_hybrid_options
     when NameCategory::CULTIVAR_CATEGORY
@@ -151,57 +188,39 @@ class NameRank < ApplicationRecord
   def self.options
     where("deprecated is false")
       .order(:sort_order)
-      .collect { |rank| [rank.display_name, rank.id] }
-  end
-
-  def self.query_form_options
-    where("deprecated is false")
-      .order(:sort_order)
-      .collect { |n| [n.name, "rank: #{n.name.downcase}"] }
+      .collect { |rank| [ rank.display_name, rank.id ] }
   end
 
   def self.query_form_ranked_below_options
     where("deprecated is false")
       .order(:sort_order)
-      .collect { |n| [n.name, "below-rank: #{n.name.downcase}"] }
-  end
-
-  def self.xquery_form_ranked_above_options
-    where("deprecated is false")
-      .order(:sort_order)
-      .collect { |n| [n.name, "above-rank: #{n.name.downcase}"] }
+      .collect { |n| [ n.name, "below-rank: #{n.name.downcase}" ] }
   end
 
   def self.cultivar_hybrid_options
-    where("deprecated is false")
-      .where("(name not like '%[%' or name = '[unranked]') ")
-      .where(" sort_order >= (select sort_order from name_rank where lower(name)
-    = 'species')")
-      .order(:sort_order)
-      .collect { |rank| [rank.name, rank.id] }
+    cultivar_options
   end
 
   def self.cultivar_options
-    where("deprecated is false")
-      .where("name not like '%[%' or name = '[unranked]' ")
-      .where(" sort_order >= (select sort_order from name_rank where lower(name)
-    = 'species')")
+    not_deprecated
+      .where(cultivar: true)
       .order(:sort_order)
-      .collect { |rank| [rank.name, rank.id] }
+      .collect { |rank| [ rank.name, rank.id ] }
   end
 
   def self.below_family_options
     where("deprecated is false")
-      .where(" sort_order > (select sort_order from name_rank where lower(name) = 'familia')")
+      .where(cultivar: false)
+      .where(" sort_order > (select sort_order from name_rank where name in (?))", names_for(FAMILIA))
       .order(:sort_order)
-      .collect { |rank| [rank.name, rank.id] }
+      .collect { |rank| [ rank.name, rank.id ] }
   end
 
   def self.above_family_options
     where("deprecated is false")
-      .where(" sort_order <= (select sort_order from name_rank where lower(name) = 'familia')")
+      .where(" sort_order <= (select sort_order from name_rank where name in (?))", names_for(FAMILIA))
       .order(:sort_order)
-      .collect { |rank| [rank.name, rank.id] }
+      .collect { |rank| [ rank.name, rank.id ] }
   end
 
   def self.id_is_unranked?(id)
@@ -214,7 +233,7 @@ class NameRank < ApplicationRecord
   end
 
   def family?
-    !name.match(/\A#{FAMILY}\z/o).nil?
+    NameRank.names_for(FAMILY).include?(name)
   end
 
   def species?
@@ -250,7 +269,7 @@ class NameRank < ApplicationRecord
   end
 
   def infraspecific?
-    [
+    NameRank.names_for(
       SPECIES,
       SUBSPECIES,
       NOTHOVARIETAS,
@@ -260,12 +279,12 @@ class NameRank < ApplicationRecord
       SUBFORMA,
       INFRASPECIES,
       NOTHOMORPH,
-      MORPHOLOGICAL_VAR
-    ].include?(name)
+      MORPHOLOGICAL_VAR,
+    ).include?(name)
   end
 
   def infrageneric?
-    [
+    NameRank.names_for(
       GENUS,
       SUBGENUS,
       SECTIO,
@@ -273,12 +292,12 @@ class NameRank < ApplicationRecord
       SERIES,
       SUBSERIES,
       SUPERSPECIES,
-      INFRAGENUS
-    ].include?(name)
+      INFRAGENUS,
+    ).include?(name)
   end
 
   def infrafamilial?
-    [FAMILIA, SUBFAMILIA, TRIBUS, SUBTRIBUS, INFRAFAMILY].include?(name)
+    NameRank.names_for(FAMILIA, SUBFAMILIA, TRIBUS, SUBTRIBUS, INFRAFAMILY).include?(name)
   end
 
   def self.genus
@@ -336,7 +355,7 @@ class NameRank < ApplicationRecord
   end
 
   def self.family
-    find_by(name: FAMILY)
+    find_by(name: names_for(FAMILY))
   end
 
   def real_parent?

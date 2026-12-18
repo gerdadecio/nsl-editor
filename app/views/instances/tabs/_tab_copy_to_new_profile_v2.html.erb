@@ -40,7 +40,6 @@
       <br>
       <h6>&mdash; <%= @instance.instance_type.name %></h6>
       <%= f.hidden_field :instance_type_id, value: @instance.instance_type_id %>
-      <script> setUpInstanceReferenceExcludingCurrent(); </script>
       <%= f.hidden_field :reference_id, value: product_reference.id %>
       <br>
       <%= render partial: "instances/widgets/as_a_draft", locals: {f: f} %>
@@ -85,7 +84,7 @@
                     class: "btn btn-default cancel-link",
                     title: "Do not copy the instance.",
                     tabindex: increment_tab_index,
-                    data: {enable_this_id: 'copy-instance-link',
+                    data: { controller: "confirm-action", action: "confirm-action#cancel", enable_this_id: 'copy-instance-link',
                     hide_this_id: "confirm-or-cancel-copy-instance-link-container"})
         %>
       </div>

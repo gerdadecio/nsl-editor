@@ -6,6 +6,7 @@
 #
 #  id                            :bigint           not null, primary key
 #  description_html              :text
+#  enabled                       :boolean          default(TRUE), not null
 #  lock_version                  :bigint           default(0), not null
 #  max_parents_allowed           :integer          default(0), not null
 #  min_parents_required          :integer          default(0), not null
@@ -33,7 +34,7 @@
 FactoryBot.define do
   factory :name_category do
     sort_order { 1 }
-    sequence(:rdf_id) { |n| "sample_rdf_#{n}" }
+    rdf_id { NameCategory.code_for(nil, name) }
     max_parents_allowed { 1 }
     min_parents_required { 1 }
     requires_family { true }
@@ -48,7 +49,7 @@ FactoryBot.define do
     takes_rank { true }
 
     transient do
-      valid_names { ["scientific"] }
+      valid_names { [ "scientific" ] }
     end
     sequence(:name) { |n| valid_names[n % valid_names.length] }
 

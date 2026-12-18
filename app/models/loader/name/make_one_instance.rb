@@ -69,8 +69,15 @@ class Loader::Name::MakeOneInstance
     elsif @loader_name.misapplied?
       create_misapp
     else
-      throw("Don't know how to handle loader_name #{@loader_name.id}")
+      not_processed_record_type
     end
+  end
+
+  # Anything that isn't a name record, such as an in-batch note, is declined
+  # rather than failing the job.
+  def not_processed_record_type
+    log_to_table("#{Constants::DECLINED_INSTANCE} - record type #{@loader_name.record_type} not processed ##{@loader_name.id} #{@loader_name.simple_name}")
+    { declines: 1, declines_reasons: { record_type_not_processed: 1 } }
   end
 
   def no_further_processing

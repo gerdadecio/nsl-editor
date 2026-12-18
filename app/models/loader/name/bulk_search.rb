@@ -93,11 +93,19 @@ class Loader::Name::BulkSearch
     @search_a.reject! { |i| i[/family:/] }
     family_string = family_directive.sub(/\Afamily: */i, "").strip
     family_a = family_string.split(",").collect(&:strip)
-    if family_a.length < 2
+    family_search = if family_a.length < 2
       @search.family_string_search(family_string)
     else
       search_family_in_list_of_families(family_a)
     end
+    names_only(family_search)
+  end
+
+  # A family search matches on the family column alone, so it would also
+  # bring back headings and in-batch notes, which the bulk jobs can't
+  # process. Keep it to name records, as the other searches already are.
+  def names_only(search)
+    search.where(record_type: Loader::Name::NAME_RECORD_TYPES)
   end
 
   # Convert list of families to SQL:family in ('a','b','c')
@@ -108,7 +116,7 @@ class Loader::Name::BulkSearch
     end
     s.chop!
     s += ")"
-    @search.where([s] + family_a.map(&:downcase))
+    @search.where([ s ] + family_a.map(&:downcase))
   end
 
   def add_acc_clause

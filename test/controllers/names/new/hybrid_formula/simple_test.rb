@@ -24,7 +24,7 @@ class NamesNewScientificHybridFormulaSimpleTest < ActionDispatch::IntegrationTes
     sign_in_as_fake_user(
       username: "fred",
       full_name: "Fred Jones",
-      groups: ["edit"]
+      groups: [ "edit" ]
     ) do
       get new_name_with_category_and_random_id_path(category: "hybrid formula", random_id: "123445"),
         params: { tabIndex: "107" },
@@ -33,7 +33,7 @@ class NamesNewScientificHybridFormulaSimpleTest < ActionDispatch::IntegrationTes
     end
     assert_response :success,
                     "Cannot get form for a new hybrid formula name"
-    assert_select("h4", /New Scientific Hybrid Formula Name/)
+    assert_select("h4", /New Hybrid Formula Name/)
   end
 
   # The First Parent of a hybrid being created is the same shared
@@ -44,7 +44,7 @@ class NamesNewScientificHybridFormulaSimpleTest < ActionDispatch::IntegrationTes
     sign_in_as_fake_user(
       username: "fred",
       full_name: "Fred Jones",
-      groups: ["edit"]
+      groups: [ "edit" ]
     ) do
       get new_name_with_category_and_random_id_path(category: "hybrid formula", random_id: "123445"),
         params: { tabIndex: "107" },
@@ -74,7 +74,7 @@ class NamesNewScientificHybridFormulaSimpleTest < ActionDispatch::IntegrationTes
     sign_in_as_fake_user(
       username: "fred",
       full_name: "Fred Jones",
-      groups: ["edit"]
+      groups: [ "edit" ]
     ) do
       get new_name_with_category_and_random_id_path(category: "hybrid formula", random_id: "123445"),
         params: { tabIndex: "107" },

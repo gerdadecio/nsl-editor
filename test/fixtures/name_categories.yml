@@ -4,6 +4,7 @@
 #
 #  id                            :bigint           not null, primary key
 #  description_html              :text
+#  enabled                       :boolean          default(TRUE), not null
 #  lock_version                  :bigint           default(0), not null
 #  max_parents_allowed           :integer          default(0), not null
 #  min_parents_required          :integer          default(0), not null
@@ -29,10 +30,10 @@
 #  uk_rxqxoenedjdjyd4x7c98s59io  (name) UNIQUE
 #
 phrase:
-  name: phrase name
+  name: Phrase name
   sort_order: 20
   description_html: names entered and edited as scientific phrase names
-  rdf_id:
+  rdf_id: phrase-name
   min_parents_required: 1
   max_parents_allowed: 1
   parent_1_help_text: ordinary - restricted by rank, or unranked if unranked
@@ -49,10 +50,10 @@ phrase:
   takes_verbatim_rank: f
 
 scientific_hybrid_formula_unknown_2nd_parent:
-  name: scientific hybrid formula unknown 2nd parent
+  name: Hybrid formula unknown 2nd parent name
   sort_order: 40
   description_html: names entered and edited as scientific hybrid formulae with unknown 2nd parent
-  rdf_id:
+  rdf_id: scientific-hybrid-formula-unknown-2nd-parent
   min_parents_required: 1
   max_parents_allowed: 1
   parent_1_help_text: hybrid - species and below or unranked if unranked
@@ -69,10 +70,10 @@ scientific_hybrid_formula_unknown_2nd_parent:
   takes_verbatim_rank: t
 
 other:
-  name: other
+  name: Other name
   sort_order: 70
   description_html: names entered and edited as other names
-  rdf_id:
+  rdf_id: other
   min_parents_required: 0
   max_parents_allowed: 0
   parent_1_help_text: ordinary - restricted by rank, or unranked if unranked
@@ -89,7 +90,7 @@ other:
   takes_verbatim_rank: t
 
 scientific:
-  name: scientific
+  name: Scientific name
   sort_order: 10
   description_html: (description of <b>scientific</b>)
   rdf_id: scientific
@@ -109,10 +110,10 @@ scientific:
   takes_verbatim_rank: t
 
 scientific_hybrid_formula:
-  name: scientific hybrid formula
+  name: Hybrid formula name
   sort_order: 30
   description_html: names entered and edited as scientific hybrid formulae
-  rdf_id:
+  rdf_id: scientific-hybrid-formula
   min_parents_required: 2
   max_parents_allowed: 2
   parent_1_help_text: hybrid - species and below or unranked if unranked
@@ -129,7 +130,7 @@ scientific_hybrid_formula:
   takes_verbatim_rank: t
 
 cultivar:
-  name: cultivar
+  name: Cultivar name
   sort_order: 50
   description_html: (description of <b>cultivar</b>)
   rdf_id: cultivar
@@ -149,10 +150,10 @@ cultivar:
   takes_verbatim_rank: t
 
 cultivar_hybrid:
-  name: cultivar hybrid
+  name: Cultivar hybrid name
   sort_order: 60
   description_html: names entered and edited as cultivar  hybrid names
-  rdf_id:
+  rdf_id: cultivar-hybrid
   min_parents_required: 2
   max_parents_allowed: 2
   parent_1_help_text: cultivar - genus and below, or unranked if unranked
@@ -169,10 +170,10 @@ cultivar_hybrid:
   takes_verbatim_rank: t
 
 named_hybrid:
-  name: named hybrid
+  name: Named hybrid
   sort_order: 60
   description_html: names entered and edited as named hybrids 
-  rdf_id:
+  rdf_id: named-hybrid
   min_parents_required: 1
   max_parents_allowed: 2
   parent_1_help_text: first parent is required

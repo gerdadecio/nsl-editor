@@ -21,6 +21,7 @@
 # Tweaked for copying instances to the loader
 # They don't want common name instances, vernacular name instances, or any other
 # unsourced instances or trade name instances.
+# Soft-deleted instances are never offered (NSL-6072).
 #
 class Search::OnName::WithInstancesToCopy
   attr_reader :names_with_instances
@@ -34,6 +35,7 @@ class Search::OnName::WithInstancesToCopy
         .results
         .reject { |i| i.instance_type.relationship && i.instance_type.unsourced }
         .reject { |i| i.instance_type.name == "trade name" }
+        .reject(&:soft_deleted?)
         .each do |usage_rec|
           results << usage_rec
         end

@@ -46,6 +46,7 @@ class Ldap < ActiveType::Object
   # e.g. ldap_generic_users: "cn=Users,dc=cloud,dc=biodiversity,dc=org,dc=au"
   GROUP_FILTER_REGEX = Rails.configuration.try("ldap_group_filter_regex")
   # Rails.configuration.try('group_filter_regex') = 'ou=dev,ou=nsl'
+  CONNECTION_FAILED = "connection failed with exception"
 
   def users_groups
     @groups
@@ -83,7 +84,7 @@ class Ldap < ActiveType::Object
 
   # Return an array of search results
   def admin_search(base, attribute, value, print_attribute)
-    filter = Net::LDAP::Filter.eq(attribute, value)
+    filter = Net::LDAP::Filter.equals(attribute, value)
     result = admin_connection.search(
       base: base,
       filter: filter,
@@ -100,9 +101,9 @@ class Ldap < ActiveType::Object
   # See https://github.com/ruby-ldap/ruby-net-ldap/issues/290
   def change_password(uid, new_password, _salt)
     conn = admin_connection
-    [[:replace, :unicodePwd, unicode_password(new_password)]]
-    person = conn.search(base: USERS, filter: Net::LDAP::Filter.eq(USERID_FIELD, uid))
-    person = conn.search(base: GENERIC_USERS, filter: Net::LDAP::Filter.eq(USERID_FIELD, uid)) if person.blank?
+    [ [ :replace, :unicodePwd, unicode_password(new_password) ] ]
+    person = conn.search(base: USERS, filter: Net::LDAP::Filter.equals(USERID_FIELD, uid))
+    person = conn.search(base: GENERIC_USERS, filter: Net::LDAP::Filter.equals(USERID_FIELD, uid)) if person.blank?
     Rails.logger.debug { "person.first.dn: #{person.first.dn}" }
     if conn.replace_attribute(person.first.dn, "unicodePwd", unicode_password(new_password))
       Rails.logger.debug("password changed!")
@@ -113,8 +114,15 @@ class Ldap < ActiveType::Object
     end
   end
 
+  # True only when AD accepted the current password. Anything else (a wrong
+  # password, or an LDAP error during the check) counts as not verified, so a
+  # password change can never go ahead on an error (NSL-6058).
   def verify_current_password
-    validate_user_credentials
+    validate_user_credentials == true
+  end
+
+  def connection_failed?
+    errors.added?(:connection, CONNECTION_FAILED)
   end
 
   def admin_connection
@@ -159,7 +167,7 @@ class Ldap < ActiveType::Object
   def validate_user_credentials
     bind_as = admin_connection.bind_as(
       base: USERS,
-      filter: Net::LDAP::Filter.eq(USERID_FIELD, username),
+      filter: Net::LDAP::Filter.equals(USERID_FIELD, username),
       password: password,
     )
     return validate_generic_user_in_active_directory unless bind_as
@@ -170,7 +178,8 @@ class Ldap < ActiveType::Object
   rescue StandardError => e
     Rails.logger.error("Exception in validate_user_credentials")
     Rails.logger.error(e.to_s)
-    errors.add(:connection, "connection failed with exception")
+    errors.add(:connection, CONNECTION_FAILED)
+    false
   end
 
   def set_bind_as_instance_variables(bind_as)
@@ -184,7 +193,7 @@ class Ldap < ActiveType::Object
   def validate_generic_user_in_active_directory
     bind_as = admin_connection.bind_as(
       base: GENERIC_USERS,
-      filter: Net::LDAP::Filter.eq(USERID_FIELD, username),
+      filter: Net::LDAP::Filter.equals(USERID_FIELD, username),
       password: password,
     )
     if bind_as
@@ -199,7 +208,8 @@ class Ldap < ActiveType::Object
   rescue StandardError => e
     Rails.logger.error("Exception in validate_generic_user_credentials")
     Rails.logger.error(e.to_s)
-    errors.add(:connection, "connection failed with exception")
+    errors.add(:connection, CONNECTION_FAILED)
+    false
   end
 
   def ldap_full_name(result)
@@ -223,7 +233,7 @@ class Ldap < ActiveType::Object
   rescue StandardError => e
     Rails.logger.error("Error in Ldap#ldap_user_groups for username: #{username}")
     Rails.logger.error(e.to_s)
-    ["error getting groups"]
+    [ "error getting groups" ]
   end
 
   def unicode_password(clear_text_password)

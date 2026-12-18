@@ -24,8 +24,8 @@
 #   "is-orth-var-and-sec-ref-first: limit: 2" })
 class Search::ParsedRequest
   attr_reader :show_instances,
+    :show_tree_instances,
     :show_novelties,
-    :canonical_query_string,
     :common_and_cultivar,
     :count,
     :defined_query,
@@ -38,6 +38,7 @@ class Search::ParsedRequest
     :offset,
     :offsetted,
     :instance_offset,
+    :instance_limit,
     :list,
     :order,
     :order_instances_by_page,
@@ -66,6 +67,7 @@ class Search::ParsedRequest
     :note_to_user
 
   DEFAULT_LIST_LIMIT = 100
+  DEFAULT_INSTANCE_LIMIT = 1000
   SIMPLE_QUERY_TARGETS = {
     "author" => "author",
     "authors" => "author",
@@ -114,7 +116,7 @@ class Search::ParsedRequest
     "bulk processing log" => "BulkProcessingLog",
   }.freeze
 
-  TARGET_MODEL_SUPPORTS_PRINT_DIRECTIVE = ["Loader::Name", "Instance"]
+  TARGET_MODEL_SUPPORTS_PRINT_DIRECTIVE = [ "Loader::Name", "Instance" ]
 
   DEFAULT_QUERY_DIRECTIVES = {
     "author" => "name-or-abbrev:",
@@ -149,20 +151,17 @@ class Search::ParsedRequest
     "bulk processing log" => " logged_at desc ",
   }.freeze
 
-  INCLUDE_INSTANCES_FOR = ["name", "reference"]
+  INCLUDE_INSTANCES_FOR = [ "name", "reference" ]
 
   INCLUDE_INSTANCES_CLASS = {
     "name" => "Search::OnName::WithInstances",
     "references" => "Search::OnName::WithInstances",
   }.freeze
 
-  ALLOW_SHOW_INSTANCES_TARGETS = ["names", "name", "references", "reference"]
-  ALLOW_SHOW_NOVELTIES_TARGETS = ["references", "reference"]
-  ALLOW_INCLUDE_COMMON_AND_CULTIVAR_TARGETS = ["names", "name"]
-
-  TRIM_RESULTS = {
-    "loader name" => true,
-  }.freeze
+  ALLOW_SHOW_INSTANCES_TARGETS = [ "names", "name", "references", "reference" ]
+  ALLOW_SHOW_TREE_INSTANCES_TARGETS = [ "names", "name" ]
+  ALLOW_SHOW_NOVELTIES_TARGETS = [ "references", "reference" ]
+  ALLOW_INCLUDE_COMMON_AND_CULTIVAR_TARGETS = [ "names", "name" ]
 
   ADDITIONAL_NON_PREPROCESSED_TARGETS = [
     "activity",
@@ -191,6 +190,7 @@ class Search::ParsedRequest
 
   SHOW_INSTANCES = "show-instances:"
   SHOW_INSTANCES_BY_PAGE = "show-instances-by-page:"
+  SHOW_TREE_INSTANCES = "show-tree-instances:"
   SHOW_NOVELTIES = "show-novelties:"
   SHOW_NOVELTIES_BY_PAGE = "show-novelties-by-page:"
   INCLUDE_COMMON_AND_CULTIVAR = "include-common-and-cultivar:"
@@ -198,7 +198,8 @@ class Search::ParsedRequest
   def initialize(params)
     @params = params
     @note_to_user = ""
-    @original_query_target_for_display = params[:query_target]
+    @original_query_target_for_display =
+      Search::TargetDisplayName.for(params[:original_query_target] || params[:query_target])
     @query_string = canonical_query_string
     @query_string = @query_string.gsub(/  */, " ") if @query_string.present?
     @query_target = (@params["canonical_query_target"] || "").delete(")").delete("(").strip.downcase
@@ -211,6 +212,15 @@ class Search::ParsedRequest
 
   def debug(s)
     Rails.logger.debug { "Search::ParsedRequest #{s}" }
+  end
+
+  # Both the count and the list query build the where clauses, so the same
+  # note can arrive twice - keep only one copy.
+  def add_note_to_user(note)
+    return if note.blank?
+    return if @note_to_user.include?(note)
+
+    @note_to_user = [ @note_to_user, note ].compact_blank.join(" ")
   end
 
   def inspect
@@ -234,6 +244,8 @@ class Search::ParsedRequest
     @target_button_text = parsed_defined_query.target_button_text
     unused_qs_tokens = parse_count_or_list(unused_qs_tokens)
     unused_qs_tokens = parse_print_or_display(unused_qs_tokens)
+    # instance-limit: before limit:, which would otherwise match its tail.
+    unused_qs_tokens = parse_instance_limit(unused_qs_tokens)
     unused_qs_tokens = parse_limit(unused_qs_tokens)
     unused_qs_tokens = parse_instance_offset(unused_qs_tokens)
     unused_qs_tokens = parse_offset(unused_qs_tokens)
@@ -244,6 +256,8 @@ class Search::ParsedRequest
     unused_qs_tokens = parse_include_common_and_cultivar_directive(unused_qs_tokens)
     unused_qs_tokens = inflate_show_instances_abbrevs(unused_qs_tokens)
     unused_qs_tokens = parse_show_instances(unused_qs_tokens)
+    unused_qs_tokens = inflate_token(unused_qs_tokens, "sti:", SHOW_TREE_INSTANCES)
+    unused_qs_tokens = parse_show_tree_instances(unused_qs_tokens)
     unused_qs_tokens = inflate_show_novelties_abbrevs(unused_qs_tokens)
     unused_qs_tokens = parse_show_novelties(unused_qs_tokens)
     unused_qs_tokens = parse_order_instances(unused_qs_tokens)
@@ -454,6 +468,34 @@ query_string: '#{@query_string}'",
     joined_tokens
   end
 
+  # NSL-6001: how many standalone instances a reference search shows per
+  # reference (see Search::Reference::InstanceExpansion).
+  def parse_instance_limit(tokens)
+    joined_tokens = tokens.join(" ")
+    joined_tokens = apply_list_instance_limit(joined_tokens) if @list
+    filter_bad_instance_limit(joined_tokens).split(" ")
+  end
+
+  def apply_list_instance_limit(joined_tokens)
+    if /instance-limit: \d{1,}/i.match?(joined_tokens)
+      @instance_limit = joined_tokens.match(/instance-limit: (\d{1,})/i)[1].to_i
+      raise "Invalid instance limit: #{@instance_limit}" if @instance_limit.zero?
+
+      joined_tokens = joined_tokens.gsub(/instance-limit: *\d{1,}/i, "")
+    else
+      @instance_limit = DEFAULT_INSTANCE_LIMIT
+    end
+    joined_tokens
+  end
+
+  def filter_bad_instance_limit(joined_tokens)
+    if joined_tokens.match(/instance-limit: *[^\s\\]{1,}/i).present?
+      bad_instance_limit = joined_tokens.match(/instance-limit: *([^\s\\]{1,})/i)[1]
+      raise "Invalid instance limit: #{bad_instance_limit}"
+    end
+    joined_tokens
+  end
+
   def filter_bad_instance_offset(joined_tokens)
     if joined_tokens.match(/instance-offset: *[^\s\\]{1,}/i).present?
       bad_instance_offset = joined_tokens.match(/instance-offset: *([^\s\\]{1,})/i)[1]
@@ -491,13 +533,15 @@ query_string: '#{@query_string}'",
   # Called via send
   def preprocess_loader_names
     loader_batch_preprocessing?
-    unless @params["query_string"].match(/\bdefault-batch:/) ||
-        @params["query_string"].match(/\bbatch-id:/i) ||
-        @params["query_string"].match(/\bbatch-name:/i) ||
-        @params["query_string"].match(/\bany-batch:/i) ||
-        @params["query_string"].match(/[^-]id:/i) ||
-        @params["query_string"].match(/\Aid:/i) ||
-        @params["query_string"].match(/\bid-with-syn:/i)
+    unless [
+      @params["query_string"].match(/\bdefault-batch:/), # case-sensitive: see note above
+      @params["query_string"].match(/\bbatch-id:/i),
+      @params["query_string"].match(/\bbatch-name:/i),
+      @params["query_string"].match(/\bany-batch:/i),
+      @params["query_string"].match(/[^-]id:/i),
+      @params["query_string"].match(/\Aid:/i),
+      @params["query_string"].match(/\bid-with-syn:/i),
+    ].any?
       raise "Please set a default batch, or specify a 'batch-id:', a 'batch-name:' or 'any-batch:'"
     end
   end
@@ -661,6 +705,23 @@ query_string: '#{@query_string}'",
     tokens
   end
 
+  # NSL-6048: like show-instances:, but for each name shows only the
+  # instance used in the current version of the accepted tree, with its
+  # synonymy. Names that aren't on the accepted tree show no instances.
+  # Wins over show-instances: if both are given.
+  def parse_show_tree_instances(tokens)
+    if tokens.include?(SHOW_TREE_INSTANCES)
+      show_tree_instances_allowed?
+      @show_instances = true
+      @show_tree_instances = true
+      @order_instances_by_page = false
+      tokens.delete_if { |x| x == SHOW_TREE_INSTANCES }
+    else
+      @show_tree_instances = false
+    end
+    tokens
+  end
+
   def parse_show_novelties(tokens)
     if tokens.include?("show-novelties:")
       show_novelties_allowed?
@@ -684,6 +745,12 @@ query_string: '#{@query_string}'",
     raise "The show-instances: directive is not supported for this query"
   end
 
+  def show_tree_instances_allowed?
+    return if ALLOW_SHOW_TREE_INSTANCES_TARGETS.include?(@query_target)
+
+    raise "The show-tree-instances: directive is only supported for Name searches"
+  end
+
   def show_novelties_allowed?
     return if ALLOW_SHOW_NOVELTIES_TARGETS.include?(@query_target)
 
@@ -702,9 +769,5 @@ query_string: '#{@query_string}'",
 
   def canonical_query_string
     @params[:query_string] || @params[:query]
-  end
-
-  def trim_results?
-    TRIM_RESULTS[@target_table].nil? ? false : true
   end
 end

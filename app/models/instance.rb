@@ -89,7 +89,6 @@ class Instance < ApplicationRecord
   self.sequence_name = "nsl_global_seq"
   attr_accessor :expanded_instance_type,
     :display_as,
-    :relationship_flag,
     :give_me_focus,
     :show_primary_instance_type,
     :data_fix_in_process,
@@ -283,10 +282,6 @@ class Instance < ApplicationRecord
     ->(n) { where("current_date - created_at::date = ?", n) }
   scope :updated_n_days_ago,
     ->(n) { where("current_date - updated_at::date = ?", n) }
-  query = "current_date - created_at::date = ? " \
-    "or current_date - updated_at::date = ?"
-  scope :changed_n_days_ago,
-    ->(n) { where(query, n, n) }
 
   scope :created_in_the_last_n_days,
     ->(n) { where("current_date - created_at::date < ?", n) }
@@ -584,9 +579,9 @@ class Instance < ApplicationRecord
 
   # A standalone instance with no dependents can change reference.
   def standalone_reference_id_can_change_if_no_dependents
-    return unless reference_id_changed? &&
-      standalone? &&
-      reverse_of_this_is_cited_by.present?
+    return unless reference_id_changed?
+    return unless standalone?
+    return unless reverse_of_this_is_cited_by.present?
 
     errors(:base, "this instance has relationships, ")
     errors(:base, "so you cannot alter the reference.")
@@ -607,8 +602,8 @@ class Instance < ApplicationRecord
   end
 
   def relationship_ref_must_match_cited_by_instance_ref
-    return unless relationship? &&
-      !(reference.id == this_is_cited_by.reference.id)
+    return unless relationship?
+    return unless reference.id != this_is_cited_by.reference.id
 
     errors.add(
       :reference_id,
@@ -632,7 +627,8 @@ class Instance < ApplicationRecord
   end
 
   def cites_id_with_no_cited_by_id_is_invalid
-    return unless cites_id.present? && cited_by_id.blank?
+    return unless cites_id.present?
+    return unless cited_by_id.blank?
 
     errors(:base, "A cites id with no cited by id is invalid.")
   end
@@ -654,10 +650,6 @@ class Instance < ApplicationRecord
     return if Instance.find(id).cites_id.nil? || data_fix_in_process
 
     errors.add(:cites_id, "cannot be removed once saved")
-  end
-
-  def relationship_flag
-    true if cites_id || cited_by_id
   end
 
   # The four plus one types of instance -
@@ -818,7 +810,7 @@ class Instance < ApplicationRecord
   def self.expansion(search_string)
     expand_wanted = !search_string.match(/expand:/).nil?
     logger.debug("display should be:  expand_wanted: #{expand_wanted}")
-    [expand_wanted, search_string.gsub(/expand:[^ ]*/, "")]
+    [ expand_wanted, search_string.gsub(/expand:[^ ]*/, "") ]
   end
 
   def self.extract_query_token(search_string, requested_token)
@@ -888,7 +880,7 @@ class Instance < ApplicationRecord
                 x.instance_note_key.sort_order <=> y.instance_note_key.sort_order
               end
                     .each
-                    .collect { |n| [n.instance_note_key.name, n.value] })
+                    .collect { |n| [ n.instance_note_key.name, n.value ] })
       .flatten
   end
 
