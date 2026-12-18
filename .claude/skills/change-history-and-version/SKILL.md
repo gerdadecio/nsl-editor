@@ -69,10 +69,4 @@ The numbers after the bumped one reset to zero, and each keeps its padding. If a
 
 ## First change of a new year
 
-The History page for a year needs more than its entries:
-- an empty `config/history/changes-<year>.yml`. `bin/fold-history` also creates it if it's missing.
-- an `app/views/history/_<year>.html.erb` partial (copy last year's and change the year),
-- the year added to the `history/:year` route constraint in `config/routes.rb`,
-- a "Changes <year>" link at the top of the year links in `app/views/layouts/_help_menu.html.erb`.
-
-Look at the previous year's setup commit for the pattern (`git log --diff-filter=A -- config/history/changes-<last year>.yml`). The first entry is traditionally `History: Set up Changes <year> page`.
+Nothing to do. A year's History page and its Help menu link appear once the year has a pending entry or a `config/history/changes-<year>.yml` (`ChangeHistory.years`). `bin/fold-history` creates the yearly file when it folds the year's first entry. One-off page titles or notes for a year go in `History::EXTRAS`.

@@ -48,6 +48,16 @@ module ChangeHistory
       yearly_entries(year, dir: dir)
   end
 
+  # Years with a History page: those with a yearly file or a pending entry,
+  # newest first.
+  def years(dir: default_dir)
+    yearly = Dir.glob(File.join(dir, "changes-*.yml")).filter_map do |path|
+      File.basename(path)[/\Achanges-(\d{4})\.yml\z/, 1]&.to_i
+    end
+    pending = pending_files(dir: dir, strict: false).flat_map(&:entries).filter_map { |entry| entry_year(entry) }
+    (yearly + pending).uniq.sort.reverse
+  end
+
   def yearly_entries(year, dir: default_dir)
     path = yearly_path(year, dir: dir)
     return [] if !File.exist?(path)
