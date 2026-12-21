@@ -40,9 +40,6 @@
   <% when 'cites-this-instance' %>
     <%= render partial: "#{partials}/instance/instance_cites_this_record",
       locals: {search_result: record, give_me_focus: give_me_focus} %>
-  <% when 'name-cited-by-instance' %>
-    <%= render partial: "#{partials}/instance/instance_cited_by_record",
-      locals: {search_result: record, give_me_focus: give_me_focus} %>
   <% when 'instance-is-cited-by' %>
     <%= render partial: "#{partials}/instance/instance_is_cited_by",
       locals: {search_result: record, give_me_focus: give_me_focus} %>
