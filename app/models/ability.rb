@@ -396,7 +396,6 @@ class Ability
     can("instances",          "update_reference_id_widgets")
     can("menu",               "help")
     can("menu",               "user")
-    can("menu",               "admin") # config is the only option
     can("admin",              "index") # allows viewing of the config
     can("product_contexts/set_context", "create")
   end
@@ -499,7 +498,6 @@ class Ability
   def admin_auth
     can("admin", :all)
     can(:access_menu, :all)
-    can("menu",               "admin")
     can("users",              :all)
     can("user/product_roles", :all)
     can([ :create, :destroy ], User::ProductRole)
