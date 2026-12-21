@@ -1,3 +1,7 @@
+- :date: 21-December-2026
+  :jira_id: '6093'
+  :description: |-
+    Code cleanup: Remove the Admin menu permissions, which have been unused since the Admin menu was removed - no expected change to behaviour
 - :date: 18-December-2026
   :jira_id: '6089'
   :description: |-
