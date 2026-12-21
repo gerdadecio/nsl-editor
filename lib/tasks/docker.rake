@@ -4,10 +4,14 @@
 # Analogous to the dockerBuild/dockerPush Gradle tasks in living and
 # nsl-services.
 #
-#   bundle exec rake docker:tag      # print the tag
-#   bundle exec rake docker:image    # print the full image reference
-#   bundle exec rake docker:build    # build locally for PLATFORM
-#   bundle exec rake docker:push     # build, log in to ECR and push
+#   bundle exec rake docker:tag         # print the arm64 tag
+#   bundle exec rake docker:image       # print the full arm64 image reference
+#   bundle exec rake docker:tag_amd64   # print the x86 tag (<tag>-amd64)
+#   bundle exec rake docker:image_amd64 # print the full x86 image reference
+#   bundle exec rake docker:build       # build locally for PLATFORM (default arm64)
+#   bundle exec rake docker:build_amd64 # build locally for linux/amd64
+#   bundle exec rake docker:push        # build, log in and push arm64 under <tag>
+#   bundle exec rake docker:push_amd64  # build, log in and push x86 under <tag>-amd64
 #
 # The file has no Rails dependencies, so it can also be run without the app
 # bundle where only Ruby and rake are installed:
@@ -15,7 +19,9 @@
 #   rake -f lib/tasks/docker.rake docker:tag
 #
 # Environment overrides:
-#   TAG=...            full image tag (default: <appversion>-<build>-<sha7>)
+#   TAG=...            base image tag (default: <appversion>-<build>-<sha7>).
+#                      Pass the arm64 build's tag to docker:push_amd64 so the
+#                      x86 build reuses it with -amd64 appended.
 #   BUILD_NUMBER=...   TeamCity build counter (default: local timestamp)
 #   GIT_SHA=...        git sha (default: git rev-parse --short=7 HEAD)
 #   REGISTRY=...       default 420181724456.dkr.ecr.ap-southeast-2.amazonaws.com
@@ -73,11 +79,19 @@ module EditorDocker
   end
 
   def tag
-    env_value("TAG") || [app_version, build_number, git_sha].compact.reject(&:empty?).join("-")
+    env_value("TAG") || env_value("DOCKER_TAG") || [app_version, build_number, git_sha].compact.reject(&:empty?).join("-")
+  end
+
+  def amd64_tag
+    "#{tag}-amd64"
   end
 
   def image
     "#{registry}/#{repository}:#{tag}"
+  end
+
+  def amd64_image
+    "#{registry}/#{repository}:#{amd64_tag}"
   end
 
   def check_build_context!
@@ -100,14 +114,24 @@ module EditorDocker
 end
 
 namespace :docker do
-  desc "Print the image tag"
+  desc "Print the arm64 image tag"
   task :tag do
     puts EditorDocker.tag
   end
 
-  desc "Print the full image reference"
+  desc "Print the full arm64 image reference"
   task :image do
     puts EditorDocker.image
+  end
+
+  desc "Print the x86 image tag (<tag>-amd64)"
+  task :tag_amd64 do
+    puts EditorDocker.amd64_tag
+  end
+
+  desc "Print the full x86 image reference"
+  task :image_amd64 do
+    puts EditorDocker.amd64_image
   end
 
   desc "Refresh the ECR authentication token (valid for 12 hours)"
@@ -117,7 +141,7 @@ namespace :docker do
        "docker login --username AWS --password-stdin #{EditorDocker.registry}"
   end
 
-  desc "Build the image locally for PLATFORM"
+  desc "Build the image locally for PLATFORM (default linux/arm64)"
   task :build do
     EditorDocker.check_build_context!
 
@@ -131,9 +155,45 @@ namespace :docker do
     puts "Built #{EditorDocker.image} (#{EditorDocker.platform})"
   end
 
-  desc "Build, log in to ECR and push the image"
-  task push: [:login, :build] do
-    sh "docker", "push", EditorDocker.image
-    puts "Pushed #{EditorDocker.image}"
+  desc "Build the x86 image locally"
+  task :build_amd64 do
+    EditorDocker.check_build_context!
+
+    sh "docker", "buildx", "build",
+       "--platform", "linux/amd64",
+       "--load",
+       "--file", File.join(EditorDocker::ROOT, "Dockerfile.prod"),
+       "--tag", EditorDocker.amd64_image,
+       EditorDocker::ROOT
+
+    puts "Built #{EditorDocker.amd64_image} (linux/amd64)"
+  end
+
+  desc "Build, log in to ECR and push the arm64 image under <tag>"
+  task push: [:login] do
+    EditorDocker.check_build_context!
+
+    sh "docker", "buildx", "build",
+       "--platform", "linux/arm64",
+       "--push",
+       "--file", File.join(EditorDocker::ROOT, "Dockerfile.prod"),
+       "--tag", EditorDocker.image,
+       EditorDocker::ROOT
+
+    puts "Pushed #{EditorDocker.image} (linux/arm64)"
+  end
+
+  desc "Build, log in to ECR and push the x86 image under <tag>-amd64"
+  task push_amd64: [:login] do
+    EditorDocker.check_build_context!
+
+    sh "docker", "buildx", "build",
+       "--platform", "linux/amd64",
+       "--push",
+       "--file", File.join(EditorDocker::ROOT, "Dockerfile.prod"),
+       "--tag", EditorDocker.amd64_image,
+       EditorDocker::ROOT
+
+    puts "Pushed #{EditorDocker.amd64_image} (linux/amd64)"
   end
 end
