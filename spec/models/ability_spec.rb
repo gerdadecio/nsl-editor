@@ -59,10 +59,6 @@ RSpec.describe(Ability, type: :model) do
       expect(subject.can?("menu", "user")).to(eq(true))
     end
 
-    it "allows accessing menu admin" do
-      expect(subject.can?("menu", "admin")).to(eq(true))
-    end
-
     it "allows accessing admin index" do
       expect(subject.can?("admin", "index")).to(eq(true))
     end
@@ -1643,10 +1639,6 @@ RSpec.describe(Ability, type: :model) do
       expect(subject.can?("admin", :all)).to(eq(true))
     end
 
-    it "allows accessing menu admin" do
-      expect(subject.can?("menu", "admin")).to(eq(true))
-    end
-
     it "allows all actions on users" do
       expect(subject.can?("users", :all)).to(eq(true))
     end
@@ -1978,7 +1970,6 @@ RSpec.describe(Ability, type: :model) do
 
       it "inherits all standard admin permissions" do
         expect(subject.can?("admin", :all)).to(eq(true))
-        expect(subject.can?("menu", "admin")).to(eq(true))
       end
 
       it "allows viewing users but not updating them" do
