@@ -5,5 +5,5 @@ $('#cancel-refresh-name-path-link').addClass('disabled');
 $('#name-refresh-name-path-link').removeClass('disabled');
 $('#confirm-or-cancel-refresh-name-path-link-container').addClass('hidden');
 $('a#<%= @name.anchor_id %>').html('<%= escape_javascript(render partial: 'name_link_text', locals: {search_result: @name}) %>');
-$('a#tab-heading').html('<%= @name.full_name %>');
+$('a#tab-heading').html('<%= escape_javascript(@name.full_name) %>');
 
