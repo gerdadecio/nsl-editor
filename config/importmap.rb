@@ -22,12 +22,8 @@ pin "add_new_row", preload: true
 pin "menu_ops", preload: true
 pin "name_rank_id_changed", preload: true
 pin "click_search_result_checkbox", preload: true
-pin "copy_instance_for_name", preload: true
 pin "resource_edit", preload: true
-pin "copy_name_form_enter", preload: true
-pin "create_copy_of_name_click", preload: true
 pin "refresh_page_link_click", preload: true
-pin "copy_instance_link_clicked", preload: true
 pin "show_record_was_deleted", preload: true
 pin "position_on_the_right", preload: true
 pin "set_dependents", preload: true

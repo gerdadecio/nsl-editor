@@ -55,6 +55,8 @@ export default class extends Controller {
 
   // Wired via data-action="submit->copy-name-form#validate"
   validate(event) {
+    this.clearMessages()
+
     const firstParent = this.fieldValue("name_parent_id")
     const secondParent = this.fieldValue("name_second_parent_id")
     let message = null
@@ -78,6 +80,17 @@ export default class extends Controller {
       event.preventDefault()
       event.stopImmediatePropagation()
       this.showError(message)
+    }
+  }
+
+  // Clears the messages left by an earlier attempt (what
+  // create_copy_of_name_click.js did on the Confirm click).
+  clearMessages() {
+    for (const id of ["copy-name-error-message-container", "copy-name-info-message-container"]) {
+      const container = document.getElementById(id)
+      if (!container) continue
+      container.replaceChildren()
+      container.classList.add("hidden")
     }
   }
 
