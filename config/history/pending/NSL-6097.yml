@@ -1,0 +1,4 @@
+- :date: 22-December-2026
+  :jira_id: '6097'
+  :description: |-
+    Code cleanup: Remove some unused search result templates - no expected change to behaviour
