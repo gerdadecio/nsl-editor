@@ -1,0 +1,4 @@
+- :date: 22-December-2026
+  :jira_id: '6101'
+  :description: |-
+    Security: Fix Content Security Policy (CSP) report address to include /nsl/editor

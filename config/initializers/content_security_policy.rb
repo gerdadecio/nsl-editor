@@ -7,7 +7,7 @@
 # https://guides.rubyonrails.org/security.html#content-security-policy-header
 #
 # The policy is in report-only mode: browsers block nothing, they only post
-# violations to /csp-report (CspReportsController#create), which logs them.
+# violations to <mount path>/csp-report (CspReportsController#create), which logs them.
 # Use the logged violations to fix the policy or the page before enforcing it.
 #
 # 'unsafe-inline' is needed for scripts because of the inline <script> blocks,
@@ -50,7 +50,10 @@ Rails.application.configure do
     policy.base_uri    :self
     policy.form_action :self
     policy.frame_ancestors :self
-    policy.report_uri "/csp-report"
+    # Built per request so it includes the mount path (/nsl/editor), otherwise
+    # browsers post to /csp-report and get a 404. Rails runs this in the
+    # controller, or in the request itself when no controller handled it.
+    policy.report_uri -> { "#{(try(:request) || self).script_name}/csp-report" }
   end
 
   # Report violations without enforcing the policy.
