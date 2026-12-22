@@ -152,4 +152,67 @@ class NameShowCopyTabForEditorTest < ActionDispatch::IntegrationTest
     assert_select "input#name_target_name_id", count: 1
     assert_no_match(/setUpInstancesTargetName\(\)/, response.body)
   end
+
+  # Enter on the copy name form first reveals Confirm/Cancel, then confirms
+  # (enter-to-confirm), and every copy clears the last attempt's messages on
+  # submit (copy-name-form#clearMessages, which replaced
+  # create_copy_of_name_click.js).
+  test "should wire enter-to-confirm into the copy name form" do
+    sign_in_as_fake_user(groups: [ "edit" ]) do
+      get name_tab_path(id: @name.id, tab: "tab_copy"),
+        headers: { "Accept" => "application/javascript" }
+    end
+    assert_response :success
+    form = "form[action='#{name_copy_path(id: @name.id)}']" \
+           "[data-controller='copy-name-form enter-to-confirm']" \
+           "[data-action='submit->copy-name-form#clearMessages keydown.enter->enter-to-confirm#press']"
+    assert_select form, count: 1
+    assert_select "#{form} a#copy-name-link" \
+                  "[data-controller='confirm-action']" \
+                  "[data-action='confirm-action#reveal']" \
+                  "[data-enter-to-confirm-target='reveal']", count: 1
+    assert_select "#{form} div#confirm-or-cancel-copy-name-link-container.hidden" \
+                  "[data-enter-to-confirm-target='container']", count: 1
+    assert_select "#{form} div#confirm-or-cancel-copy-name-link-container " \
+                  "input[type='submit'][data-enter-to-confirm-target='confirm']", count: 1
+  end
+
+  # A hybrid's copy form keeps its parent preview and validation alongside
+  # enter-to-confirm.
+  test "should wire enter-to-confirm into the copy form of a hybrid" do
+    hybrid = names(:hybrid_formula)
+    sign_in_as_fake_user(groups: [ "edit" ]) do
+      get name_tab_path(id: hybrid.id, tab: "tab_copy"),
+        headers: { "Accept" => "application/javascript" }
+    end
+    assert_response :success
+    assert_select "form[action='#{name_copy_path(id: hybrid.id)}']" \
+                  "[data-controller='copy-name-form enter-to-confirm']" \
+                  "[data-action~='submit->copy-name-form#validate']" \
+                  "[data-action~='keydown.enter->enter-to-confirm#press']", count: 1
+  end
+
+  # The copy instances form shares the tab (and the copy-name-form id) with
+  # the copy name form, so its enter-to-confirm targets must be its own -
+  # the old jQuery handler revealed and submitted the copy name form instead.
+  test "should wire enter-to-confirm into the copy instances form with its own targets" do
+    name = names(:angophora_costata)
+    sign_in_as_fake_user(groups: [ "edit" ]) do
+      get name_tab_path(id: name.id, tab: "tab_copy"),
+        headers: { "Accept" => "application/javascript" }
+    end
+    assert_response :success
+    form = "form[action='#{name_copy_instances_path(id: name.id)}']" \
+           "[data-controller='enter-to-confirm']" \
+           "[data-action='keydown.enter->enter-to-confirm#press']"
+    assert_select form, count: 1
+    assert_select "#{form} a#copy-name-instances-link" \
+                  "[data-action='confirm-action#reveal']" \
+                  "[data-enter-to-confirm-target='reveal']", count: 1
+    assert_select "#{form} div#confirm-or-cancel-copy-name-instances-link-container" \
+                  "[data-enter-to-confirm-target='container']", count: 1
+    assert_select "#{form} div#confirm-or-cancel-copy-name-instances-link-container " \
+                  "input[type='submit'][data-enter-to-confirm-target='confirm']", count: 1
+    assert_select "[data-enter-to-confirm-target='reveal']", count: 2
+  end
 end

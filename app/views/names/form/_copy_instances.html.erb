@@ -3,7 +3,10 @@
              url: name_copy_instances_path(id: @name.id),
              html: {id: "copy-name-form",
                     role: 'form',
-                    remote: true, data: { turbo: false },
+                    remote: true,
+                    data: { turbo: false,
+                            controller: "enter-to-confirm",
+                            action: "keydown.enter->enter-to-confirm#press" },
                     method: :post}) do |f| %>
  <% if @name.errors.any? %>
     <div id="error_explanation">
@@ -76,12 +79,14 @@
              class: "btn btn-warning unconfirmed-action-link pull-right",
              title: "Copy the name - you will be asked to confirm.",
              tabindex: increment_tab_index,
-             data: { controller: "confirm-action", action: "confirm-action#reveal", show_this_id: "confirm-or-cancel-copy-name-instances-link-container"})
+             data: { controller: "confirm-action", action: "confirm-action#reveal", show_this_id: "confirm-or-cancel-copy-name-instances-link-container",
+                     enter_to_confirm_target: "reveal" })
   %>
   <div id="confirm-or-cancel-copy-name-instances-link-container"
-       class="confirm-or-cancel-container pull-right hidden">
+       class="confirm-or-cancel-container float-end hidden"
+       data-enter-to-confirm-target="container">
 
-    <%= f.submit "Confirm", id: 'create-copy-of-name', class: 'btn btn-primary width-7em', title: 'Really copy the name', disabled: false, tabindex: increment_tab_index %>
+    <%= f.submit "Confirm", id: 'create-copy-of-name', class: 'btn btn-primary width-7em', title: 'Really copy the name', disabled: false, tabindex: increment_tab_index, data: { enter_to_confirm_target: "confirm" } %>
     <%= link_to("Cancel",
                 '#',
                 id: "cancel-copy-name-instances-link",

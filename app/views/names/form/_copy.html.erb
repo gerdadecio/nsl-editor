@@ -1,7 +1,13 @@
-<% copy_form_data = {} %>
+<%# Every copy clears the last attempt's messages on submit. Only a hybrid
+    has parents to preview and validate, and validate clears them itself. %>
+<% copy_form_data = {
+     controller: "copy-name-form enter-to-confirm",
+     action: "submit->copy-name-form#clearMessages " \
+             "keydown.enter->enter-to-confirm#press"
+   } %>
 <% if @name.hybrid? %>
   <% copy_form_data = {
-       controller: "copy-name-form",
+       controller: "copy-name-form enter-to-confirm",
        copy_name_form_original_parent_id_value: @name.parent_id,
        copy_name_form_original_second_parent_id_value: @name.second_parent_id,
        copy_name_form_cultivar_hybrid_value: @name.cultivar_hybrid?,
@@ -9,7 +15,8 @@
        action: "submit->copy-name-form#validate " \
                "input->copy-name-form#queuePreview " \
                "change->copy-name-form#queuePreview " \
-               "autocomplete.change->copy-name-form#queuePreview"
+               "autocomplete.change->copy-name-form#queuePreview " \
+               "keydown.enter->enter-to-confirm#press"
      } %>
 <% end %>
 
@@ -65,12 +72,14 @@
               class: "btn btn-warning unconfirmed-action-link pull-right",
               title: "Copy the name - you will be asked to confirm.",
               tabindex: increment_tab_index,
-              data: { controller: "confirm-action", action: "confirm-action#reveal", show_this_id: "confirm-or-cancel-copy-name-link-container"})
+              data: { controller: "confirm-action", action: "confirm-action#reveal", show_this_id: "confirm-or-cancel-copy-name-link-container",
+                      enter_to_confirm_target: "reveal" })
     %>
     <div id="confirm-or-cancel-copy-name-link-container"
-        class="confirm-or-cancel-container pull-right hidden">
+        class="confirm-or-cancel-container float-end hidden"
+        data-enter-to-confirm-target="container">
 
-      <%= f.submit "Confirm", id: 'create-copy-of-name', class: 'btn btn-primary width-7em', title: 'Really copy the name', disabled: false, tabindex: increment_tab_index %>
+      <%= f.submit "Confirm", id: 'create-copy-of-name', class: 'btn btn-primary width-7em', title: 'Really copy the name', disabled: false, tabindex: increment_tab_index, data: { enter_to_confirm_target: "confirm" } %>
       <%= link_to("Cancel",
                   '#',
                   id: "cancel-copy-name-link",

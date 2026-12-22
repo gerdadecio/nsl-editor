@@ -29,7 +29,10 @@
                 url: { action: "copy_for_profile_v2",
                 format: 'js'},
                 id: "copy-instance-for-name-form",
-                remote: true, data: { turbo: false },
+                remote: true,
+                data: { turbo: false,
+                        controller: "enter-to-confirm",
+                        action: "keydown.enter->enter-to-confirm#press" },
                 method: :post) do |f| %>
 
       <br>
@@ -70,14 +73,18 @@
                 class: "btn btn-warning pull-right",
                 title: "Copy the instance - you will be asked to confirm.",
                 tabindex: increment_tab_index,
-                data: {show_this_id: "confirm-or-cancel-copy-instance-link-container",
+                data: {controller: "confirm-action",
+                      action: "confirm-action#reveal",
+                      enter_to_confirm_target: "reveal",
+                      show_this_id: "confirm-or-cancel-copy-instance-link-container",
                         must_have_value: "instance_reference_id"})
       %>
       <div id="pre-submit-error-message" class="error-message red hidden">Please fill out all the fields</div>
       <div id="confirm-or-cancel-copy-instance-link-container"
-          class="confirm-or-cancel-container pull-right hidden">
+          class="confirm-or-cancel-container float-end hidden"
+        data-enter-to-confirm-target="container">
 
-        <%= f.submit "Confirm", id: 'create-copy-of-instance', class: 'btn btn-primary width-7em', title: 'Really copy the instance', tabindex: increment_tab_index %>
+        <%= f.submit "Confirm", id: 'create-copy-of-instance', class: 'btn btn-primary width-7em', title: 'Really copy the instance', tabindex: increment_tab_index, data: { enter_to_confirm_target: "confirm" } %>
         <%= link_to("Cancel",
                     '#',
                     id: "cancel-copy-instance-link",
