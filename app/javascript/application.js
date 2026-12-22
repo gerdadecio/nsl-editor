@@ -30,7 +30,6 @@ import "click_search_result_checkbox";
 import "resource_edit";
 import "refresh_page_link_click";
 import "show_record_was_deleted";
-import "position_on_the_right";
 import "set_dependents";
 import "change_name_category_on_edit_tab";
 import "tree_refresh_tree_tab_refresh_page";
@@ -54,7 +53,6 @@ import "simplemde_min";
 import "simple_mde_wysiwyg";
 
 import "prompt_form_save";
-import "print_link";
 
 import Rails from "@rails/ujs";
 

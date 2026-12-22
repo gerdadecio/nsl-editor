@@ -25,7 +25,6 @@ pin "click_search_result_checkbox", preload: true
 pin "resource_edit", preload: true
 pin "refresh_page_link_click", preload: true
 pin "show_record_was_deleted", preload: true
-pin "position_on_the_right", preload: true
 pin "set_dependents", preload: true
 pin "change_name_category_on_edit_tab", preload: true
 
@@ -136,4 +135,3 @@ pin "simple_mde_wysiwyg", preload: true
 pin "@rails/ujs", to: "https://ga.jspm.io/npm:@rails/ujs@7.0.4-3/lib/assets/compiled/rails-ujs.js"
 
 pin "prompt_form_save", preload: true
-pin "print_link", preload: true
