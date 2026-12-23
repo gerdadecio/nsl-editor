@@ -28,6 +28,16 @@ class NameEditTabShowHigherRanksDisplayTest < ActionDispatch::IntegrationTest
     assert_select "div[data-autocomplete-live-params-value*='allow_higher_ranks']", 1
   end
 
+  # Picking a parent with no family (above family rank) clears Family;
+  # name_parent_family_controller.js then fills in and shows this note.
+  test "phrase name edit form has the hidden family cleared note" do
+    show_edit_tab(names(:darwinia_sp_7))
+    assert_response :success
+    assert_select "p#name-family-cleared-note.hidden", 1
+    assert_select "div[data-controller='name-parent-family']" \
+                  "[data-action*='autocomplete.change@document->name-parent-family#hideNoteOnceFamilySet']", 1
+  end
+
   test "scientific name edit form does not show the Show higher ranks box" do
     show_edit_tab(names(:another_species))
     assert_response :success

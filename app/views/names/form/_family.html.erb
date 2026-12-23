@@ -35,6 +35,9 @@
     <%# Outside the field's own wrapper div: .autocomplete-results is
         positioned at top: 100% of that wrapper, so anything else inside
         it would push the suggestion dropdown down below it. %>
+    <%# Filled in and shown by name_parent_family_controller.js when picking
+        a parent that has no family clears this field. %>
+    <p id="name-family-cleared-note" class="hidden text-danger" role="status"></p>
     <p>
       <span class="hide-if-rank <%= 'hidden' if @name.name_rank %>">
         Cannot be set if there is no rank.

@@ -35,7 +35,7 @@
     <% live_params = { rank_id: "name_name_rank_id" } %>
     <% live_params[:allow_higher_ranks] = "name-parent-allow-higher-ranks" if show_higher_ranks %>
     <div data-controller="name-parent-family"
-         data-action="autocomplete.change->name-parent-family#sync">
+         data-action="autocomplete.change->name-parent-family#sync autocomplete.change@document->name-parent-family#hideNoteOnceFamilySet">
       <%= render "shared/autocomplete_field",
                  f: f,
                  id_attribute: :parent_id,
