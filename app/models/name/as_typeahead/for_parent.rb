@@ -30,6 +30,13 @@
 # - [unranked]                      : [unranked] and any non-deprecated
 #                                     rank above [unranked]
 #
+# Ticking "Show higher ranks" sends allow_higher_ranks=1, which replaces the
+# rank restrictions above with "any non-deprecated rank above the name's
+# rank". Only the phrase name form offers the box. Other categories would
+# honour the param if sent, but it can't be gated here (a new name has no
+# name_id to look a category up by), and save-time validation
+# (Name::Rankable#parent_rank_high_enough?) still applies to them.
+#
 # Exclude names marked as duplicates.
 # Show an instance count for each result.
 class Name::AsTypeahead::ForParent
@@ -67,6 +74,8 @@ class Name::AsTypeahead::ForParent
 
   def rank_query
     @qry = @qry.joins(:name_rank)
+    return @qry.from_a_higher_rank(@params[:rank_id]) if allow_higher_ranks?
+
     rank = NameRank.find(@params[:rank_id])
     if rank.unranked?
       return @qry
@@ -86,6 +95,10 @@ class Name::AsTypeahead::ForParent
       rank_must_be_higher(rank)
     end
     @qry
+  end
+
+  def allow_higher_ranks?
+    @params[:allow_higher_ranks].to_i.positive?
   end
 
   def fully_restricted

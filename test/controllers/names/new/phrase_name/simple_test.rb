@@ -34,6 +34,8 @@ class NamesNewPhraseNameSimpleTest < ActionDispatch::IntegrationTest
     end
     assert_response :success, "Cannot edit new phrase name in details tab"
     check_status
+    assert_select "input[type=checkbox]#name-parent-allow-higher-ranks", 1
+    assert_select "label[for=name-parent-allow-higher-ranks]", "Show higher ranks"
   end
 
   def check_status

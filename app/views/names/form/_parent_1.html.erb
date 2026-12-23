@@ -23,8 +23,17 @@
 
         term_delimiter keeps a pick from poisoning the next search: the
         suggestions read "<full name> | <rank> | <status> | <n> instances"
-        and picking one puts all of that into the input. %>
+        and picking one puts all of that into the input.
+
+        Phrase names also get a "Show higher ranks" box right under the
+        field: live_params sends it as allow_higher_ranks (1 when ticked),
+        and when ticked the rank restrictions are replaced by "any rank
+        above the name's rank" - see Name::AsTypeahead::ForParent. The field's
+        bottom margin is shrunk so the box sits close beneath it. %>
     <% help_text = @name.category_for_edit.parent_1_help_text %>
+    <% show_higher_ranks = @name.category_for_edit.phrase_name? %>
+    <% live_params = { rank_id: "name_name_rank_id" } %>
+    <% live_params[:allow_higher_ranks] = "name-parent-allow-higher-ranks" if show_higher_ranks %>
     <div data-controller="name-parent-family"
          data-action="autocomplete.change->name-parent-family#sync">
       <%= render "shared/autocomplete_field",
@@ -36,12 +45,26 @@
                  label: "#{"First " if @name.hybrid?}Parent",
                  label_suffix: (" [#{help_text}]" if help_text.present?),
                  required: @name.requires_parent_1?,
-                 title: "Name parents will be suggested as you type, so please select from the list. Duplicates and names without instances are excluded.  Rank restrictions also apply.",
+                 title: "Name parents will be suggested as you type, so please select from the list. Duplicates and names without instances are excluded.  Rank restrictions also apply#{", unless Show higher ranks is ticked" if show_higher_ranks}.",
                  url: parent_suggestions_url_for(@name),
                  input_class: "requires-rank",
+                 wrapper_class: ("mb-1" if show_higher_ranks),
                  extra_params: { name_id: @name.id },
-                 live_params: { rank_id: "name_name_rank_id" },
+                 live_params: live_params,
                  term_delimiter: "|" %>
+      <% if show_higher_ranks %>
+        <%# Same markup as the Changed Combination box on this form: BS5's
+            .form-check padding indents the box under the field. %>
+        <div>
+          <label for="name-parent-allow-higher-ranks">
+            <input type="checkbox" class="checkbox-inline width-1em"
+                   id="name-parent-allow-higher-ranks"
+                   tabindex="<%= increment_tab_index %>"
+                   title="Suggest parents of any rank above the name's rank, not just the ranks the name's rank allows"/>
+            Show higher ranks
+          </label>
+        </div>
+      <% end %>
       <%# Outside the field's own wrapper div: .autocomplete-results is
           positioned at top: 100% of that wrapper, so anything else inside
           it would push the suggestion dropdown down below it. %>

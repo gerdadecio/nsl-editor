@@ -34,6 +34,16 @@ class NameTypeaheadsExcludeSoftDeletedTest < ActiveSupport::TestCase
     end
   end
 
+  # "Show higher ranks" lifts only the rank restrictions.
+  test "parent suggestions with higher ranks allowed exclude soft deleted names" do
+    assert_excluded_once_soft_deleted do
+      Name::AsTypeahead::ForParent.new(term: "angophora costata", avoid_id: -1,
+                                       rank_id: name_ranks(:subspecies).id,
+                                       allow_higher_ranks: "1")
+                                  .suggestions
+    end
+  end
+
   test "cultivar parent suggestions exclude soft deleted names" do
     assert_excluded_once_soft_deleted do
       Name::AsTypeahead.cultivar_parent_suggestions("angophora costata", -1)
